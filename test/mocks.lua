@@ -141,6 +141,26 @@ function M.install()
                 return type(value) == 'number' and value == value and value > -math.huge and value < math.huge
             end,
         },
+        -- Behaves like kora_lib's Kora.guard; rate limits are only enforced when a test sets guardRates.
+        guard = {
+            violations = {},
+            rate = function() return true end,
+            amount = function(value, opts)
+                opts = opts or {}
+                if type(value) ~= 'number' or value ~= value or value == math.huge or value == -math.huge then return nil end
+                if opts.integer ~= false and value % 1 ~= 0 then return nil end
+                if value < (opts.min or 1) or value > (opts.max or 1000000) then return nil end
+                return value
+            end,
+            string = function(value, opts)
+                opts = opts or {}
+                if type(value) ~= 'string' or #value < (opts.min or 1) or #value > (opts.max or 64) then return nil end
+                if value:find('%c') then return nil end
+                if opts.pattern and not value:find(opts.pattern) then return nil end
+                return value
+            end,
+            violation = function(src, code) Kora.guard.violations[#Kora.guard.violations + 1] = { src = src, code = code } end,
+        },
         blips = {
             create = function(coords, options)
                 blips[#blips + 1] = { coords = coords, options = options }

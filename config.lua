@@ -257,6 +257,7 @@ Config.impound = {
 Config.plateFlags = {
     mirrorToMdt = true,                -- also write/resolve an active vehicle BOLO in kora_mdt (kora_mdt_bolos) so flagged plates show in the MDT; skipped when kora_mdt is not started
     days = 7,                          -- days the MDT BOLO stays active (kora_mdt may cap it with its own boloMaxDays)
+    restrictToPolice = true,           -- only police can report a spotted plate or look up whether one is flagged; false restores the old open behaviour
 }
 
 Config.spikes = {
