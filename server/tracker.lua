@@ -97,7 +97,7 @@ RegisterNetEvent('kora_police:server:sendTrackerLocation', function()
     local coords = GetEntityCoords(ped)
     for _, officer in ipairs(exports.kora_core:getPlayersByJob(Config.police.job, true)) do
         TriggerClientEvent('kora_police:client:trackerLocation', officer, src, coords)
-        TriggerClientEvent('police:client:SendTrackerLocation', officer, src, coords)
+        if Config.tracker.legacyEvent then TriggerClientEvent('police:client:SendTrackerLocation', officer, src, coords) end
     end
 end)
 
