@@ -83,6 +83,8 @@ return {
         on_cooldown = 'You are on cooldown.',
         no_attempts_remaining = 'No attempts remaining.',
         invalid_fine_amount = 'Invalid fine amount.',
+        invalid_jail_time = 'Invalid jail time.',
+        slow_down = 'Slow down.',
         player_not_found = 'That player could not be found.',
         unknown_fleet_spawn = 'Unknown fleet spawn.',
         too_many_targets = 'Too many people nearby. Move closer to just one target.',

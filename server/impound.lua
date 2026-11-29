@@ -13,7 +13,15 @@ Police.impoundedPlates = Police.impoundedPlates or {}  -- plate -> { lot, fee, i
 ---@return boolean, string|nil
 function Police.impound(officerSrc, plate, lotId, opts)
     if not Police.isPolice(officerSrc) then return false, Kora.lang('Notify.on_duty_police') end
-    if type(plate) ~= 'string' or plate == '' then return false, Kora.lang('Notify.invalid_plate') end
+    if type(plate) ~= 'string' or plate == '' or #plate > 16 then return false, Kora.lang('Notify.invalid_plate') end
+    if not Kora.guard.rate(officerSrc, 'police:impound', 5, 10000) then return false, Kora.lang('Notify.slow_down') end
+    if lotId ~= nil then
+        local known = false
+        for _, entry in ipairs(Config.impound.lots) do
+            if entry.id == lotId then known = true; break end
+        end
+        if not known then return false, Kora.lang('Notify.unknown_impound_lot') end
+    end
     local vehicle = Police.findVehicleByPlate(plate)
     if not vehicle or Police.distanceToEntity(officerSrc, vehicle) > Config.cuff.distance + 2.0 then
         return false, Kora.lang('Notify.vehicle_is_not_nearby')
@@ -93,6 +101,18 @@ function Police.legacyImpound(src, plate, fullImpound, price)
     return Police.impound(src, plate, nil, { fee = fee, full = fullImpound == true })
 end
 
+---@param src integer
+---@return boolean
+local function nearAnyLot(src)
+    local ped = GetPlayerPed(src)
+    if not ped or ped == 0 then return false end
+    local position = GetEntityCoords(ped)
+    for _, lot in ipairs(Config.impound.lots) do
+        if #(position - vector3(lot.coords.x, lot.coords.y, lot.coords.z)) <= Config.impound.takeOutDistance then return true end
+    end
+    return false
+end
+
 ---Stock `police:server:TakeOutImpound(plate, garage)`: `garage` indexes the
 ---impound lots. Stock lets anyone clear any plate; here the caller must stand at
 ---that lot and be the owner (kora_core's retrieveImpound), paying the fee.
@@ -119,6 +139,12 @@ RegisterNetEvent('kora_police:server:impound', function(plate, lotId)
 end)
 RegisterNetEvent('kora_police:server:retrieveImpound', function(plate)
     local src = source
+    if type(plate) ~= 'string' or plate == '' or #plate > 16 then return end
+    if not Kora.guard.rate(src, 'police:retrieveImpound', 5, 10000) then return end
+    if Config.impound.requireLotProximity ~= false and not nearAnyLot(src) then
+        Police.notify(src, Kora.lang('Notify.too_far_from_the_impound_lot'))
+        return
+    end
     local ok, err = Police.retrieveImpound(src, plate)
     if not ok then Police.notify(src, err) end
 end)

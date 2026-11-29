@@ -63,4 +63,19 @@ h.test('a non-positive sentence is rejected by the underlying jail (surfaced thr
     h.assertTrue(err ~= nil)
 end)
 
+h.test('sentence length and officer distance are limited, and the config flags restore the old behaviour', function()
+    local jailedBefore = handle.players[SUSPECT].jailed
+    local ok = Police.jailPlayer(OFFICER, SUSPECT, Config.jail.maxMinutes + 1)
+    h.assertFalse(ok, 'a sentence above the cap is refused')
+    h.assertFalse((Police.jailPlayer(OFFICER, SUSPECT, math.huge)), 'a non-finite sentence is refused')
+    handle.setCoords(SUSPECT, 500.0, 0.0, 0.0)
+    h.assertFalse((Police.jailPlayer(OFFICER, SUSPECT, 5)), 'a distant target is refused')
+    Config.jail.maxDistance = false
+    h.assertTrue((Police.jailPlayer(OFFICER, SUSPECT, 5)), 'maxDistance=false restores the old behaviour')
+    Config.jail.maxMinutes = 0
+    h.assertTrue((Police.jailPlayer(OFFICER, SUSPECT, 100000)), 'maxMinutes=0 restores the old behaviour')
+    Config.jail.maxDistance, Config.jail.maxMinutes = 10.0, 120
+    handle.setCoords(SUSPECT, 0.0, 0.0, 0.0)
+end)
+
 h.report('jail')

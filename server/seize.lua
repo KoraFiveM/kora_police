@@ -42,6 +42,7 @@ end
 ---@return boolean, string|nil, number|nil seized
 function Police.seizeCash(officerSrc, targetSrc)
     if not Police.isPolice(officerSrc) then return false, Kora.lang('Notify.on_duty_police') end
+    if not Kora.guard.rate(officerSrc, 'police:seizeCash', 5, 10000) then return false, Kora.lang('Notify.slow_down') end
     if not Police.isCuffed(targetSrc) then return false, Kora.lang('Notify.target_is_not_restrained') end
     if Police.distanceBetween(officerSrc, targetSrc) > Config.cuff.distance then return false, Kora.lang('Notify.too_far_away') end
 

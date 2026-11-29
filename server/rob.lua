@@ -91,6 +91,7 @@ function Police.rob(robberSrc, targetSrc)
     local takeCash, openInventory = cfg.takeCash ~= false, cfg.openInventory ~= false
     if not takeCash and not openInventory then return false, Kora.lang('Notify.robbing_is_disabled') end
     if robberSrc == targetSrc then return false, Kora.lang('Notify.cannot_rob_yourself') end
+    if not Kora.guard.rate(robberSrc, 'police:rob', 5, 10000) then return false, Kora.lang('Notify.slow_down') end
     if Police.isCuffed(robberSrc) then return false, Kora.lang('Notify.restrained_action') end
     if not exports.kora_core:getPlayerData(targetSrc) then return false, Kora.lang('Notify.player_not_found') end
     if Police.distanceBetween(robberSrc, targetSrc) > Config.cuff.distance then return false, Kora.lang('Notify.too_far_away') end
@@ -111,12 +112,15 @@ function Police.rob(robberSrc, targetSrc)
         amount = math.min(available, MAX_ROB_AMOUNT)
         if amount <= 0 and not openInventory then return false, Kora.lang('Notify.target_has_no_cash') end
         if amount > 0 then
+            -- Claim the cooldown before the transfer so a second request that arrives
+            -- while this one is still in flight is refused; released again on failure.
+            startCashCooldown(targetSrc)
             local transferred, transferErr = exports.kora_core:transferMoney(targetSrc, robberSrc, 'cash', amount, 'robbery')
             if not transferred then
+                local citizenid = Police.citizenId(targetSrc)
+                if citizenid then Police.robCooldowns[citizenid] = nil end
                 if not openInventory then return false, transferErr or 'could not take cash' end
                 amount = 0
-            else
-                startCashCooldown(targetSrc)
             end
         end
     end
