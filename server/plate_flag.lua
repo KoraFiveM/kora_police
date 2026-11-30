@@ -62,6 +62,7 @@ function Police.flagPlate(officerSrc, plate, reason)
     plate = normalizePlate(plate)
     if not plate then return false, Kora.lang('Notify.invalid_plate') end
     if type(reason) ~= 'string' or reason:match('^%s*$') then reason = 'BOLO' end
+    reason = reason:gsub('%c', ' '):sub(1, 200)
     Police.plateFlags[plate] = { reason = reason, flaggedBy = officerSrc, flaggedAt = os.time() }
     mdtFlag(officerSrc, plate, reason)
     return true
@@ -93,11 +94,18 @@ end
 
 ---Called by a police client that spotted a flagged plate nearby (a patrol
 ---HUD/ALPR-style feature -- client/dispatch.lua polls this, not built here).
+local ALERT_COOLDOWN_MS = 30000
+local lastAlert = {}
+
 ---@param spotterSrc integer
 ---@param plate string
 function Police.triggerFlaggedPlate(spotterSrc, plate)
     local flagged, entry = Police.isPlateFlagged(plate)
     if not flagged then return end
+    -- One alert per plate per cooldown, however many officers or clients report it.
+    local key, now = normalizePlate(plate), GetGameTimer()
+    if lastAlert[key] and now - lastAlert[key] < ALERT_COOLDOWN_MS then return end
+    lastAlert[key] = now
     for _, src in ipairs(exports.kora_core:getPlayersByJob(Config.police.job, true)) do
         TriggerClientEvent('kora_police:client:flaggedPlateTriggered', src, plate, entry.reason)
         TriggerClientEvent('police:client:FlaggedPlateTriggered', src, plate, entry.reason)
@@ -123,7 +131,12 @@ function Police.legacyFlaggedPlate(spotterSrc, first, second)
     return true
 end
 
+local function restrictedToPolice()
+    return (Config.plateFlags or {}).restrictToPolice ~= false
+end
+
 RegisterNetEvent('kora_police:server:flagPlate', function(plate, reason)
+    if not Kora.guard.rate(source, 'police:plateFlag', 10, 10000) then return end
     local ok, err = Police.flagPlate(source, plate, reason)
     if ok then
         Police.notify(source, 'Plate flagged.', 'success')
@@ -132,6 +145,7 @@ RegisterNetEvent('kora_police:server:flagPlate', function(plate, reason)
     end
 end)
 RegisterNetEvent('kora_police:server:unflagPlate', function(plate)
+    if not Kora.guard.rate(source, 'police:plateFlag', 10, 10000) then return end
     local ok, err = Police.unflagPlate(source, plate)
     if ok then
         Police.notify(source, 'Plate unflagged.', 'success')
@@ -140,9 +154,16 @@ RegisterNetEvent('kora_police:server:unflagPlate', function(plate)
     end
 end)
 RegisterNetEvent('kora_police:server:plateSpotted', function(plate)
-    Police.triggerFlaggedPlate(source, plate)
+    local src = source
+    if not Kora.guard.rate(src, 'police:plateSpotted', 30, 10000) then return end
+    if restrictedToPolice() and not Police.isPolice(src) then
+        Kora.guard.violation(src, 'police.plate_spotted')
+        return
+    end
+    Police.triggerFlaggedPlate(src, plate)
 end)
 
 Kora.callback.register('kora_police:server:isPlateFlagged', function(src, plate)
+    if restrictedToPolice() and not Police.isPolice(src, false) then return false end
     return Police.isPlateFlagged(plate)
 end)

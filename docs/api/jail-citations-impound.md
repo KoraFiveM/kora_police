@@ -21,9 +21,12 @@ Pass an options table as the final argument to a play function. Omit the table o
 | Option | Type | Description |
 | --- | --- | --- |
 | `jail.defaultMinutes` | integer | Fallback sentence length (10) when a booking flow specifies none. |
+| `jail.maxMinutes / maxDistance` | integer / number | Longest sentence (120, `0` = no cap) and the officer-to-target distance for booking (10.0, `false` = no check). |
 | `Citations.autoDeduct / maxUnpaid / payMethods / listCommand / payCommand` | boolean / integer / table / string | Whether a fine is charged immediately (nothing stored) or stored for the recipient to pay; the unpaid cap (25); which of command/export access is enabled. |
 | `fine.tiers / fine.account` | table / string | Weighted `{amount, weight}` tiers a job script can roll a default fine from; the account (bank) fines/citations deduct from. |
 | `impound.fee / maxFee / lots / takeOutDistance` | number / table | Default fee (500), legacy-path cap (10,000), configured lots, and the distance a legacy take-out must be requested from. |
+| `impound.requireLotProximity` | boolean | Retrieval requests must come from within `takeOutDistance` of a lot (default true). |
+| `plateFlags.restrictToPolice` | boolean | Only police can report or look up flagged plates (default true). |
 | `plateFlags.mirrorToMdt / days` | boolean / integer | Whether flagging also writes/resolves an active `kora_mdt_bolos` row, and how many days it stays active (7). |
 
 ## Functions

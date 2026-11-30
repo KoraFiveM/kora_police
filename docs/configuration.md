@@ -50,7 +50,7 @@ All options are in `config.lua`, a single `Config` table with one sub-table per 
 
 ## `Config.jail`
 
-`defaultMinutes` (`10`): sentence used when none is given, and the default in the booking dialog.
+`defaultMinutes` (`10`): sentence used when none is given, and the default in the booking dialog. `maxMinutes` (`120`): longest sentence an officer can book; `0` removes the cap. `maxDistance` (`10.0`): how close the officer must be to the person booked; `false` removes the check.
 
 ## `Config.evidence`
 
@@ -87,8 +87,8 @@ Stock stashes: `personal` and `trash` (slots, maxWeight), `clearTrashOnStart` (`
 
 - `Config.tracker.locationCooldown` (`5000`): ms between tracker location replies per player.
 - `Config.heli.spotlightCooldown` (`500`): ms between helicopter spotlight toggles per player.
-- `Config.impound`: `fee` (`500`), `maxFee` (`10000`), `takeOutDistance` (`10.0`), `progress` (enabled, duration, label, canCancel, anim, prop) and `lots` (`id`, `label`, `coords`).
-- `Config.plateFlags`: `mirrorToMdt` (`true`), `days` (`7`) the MDT BOLO stays active.
+- `Config.impound`: `fee` (`500`), `maxFee` (`10000`), `takeOutDistance` (`10.0`), `requireLotProximity` (`true`; `false` lets retrieval be requested from anywhere), `progress` (enabled, duration, label, canCancel, anim, prop) and `lots` (`id`, `label`, `coords`).
+- `Config.plateFlags`: `mirrorToMdt` (`true`), `days` (`7`) the MDT BOLO stays active, `restrictToPolice` (`true`; `false` lets any player report or look up flagged plates).
 - `Config.spikes`: `model`, `lifetime` (`120000`), `maxDeployed` (`6` per officer), `deployDistance` (`5.0`), `deflateDistance` (`1.2`).
 - `Config.cameras`: `hideRadar` and `list` (id to `label`, `coords`, `r`, `canRotate`, `isOnline`).
 - `Config.breach.doors`: list of `{ id, enabled, model, coords, unlockedFor }`. The demo door is disabled.

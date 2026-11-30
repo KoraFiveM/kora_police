@@ -29,6 +29,7 @@ end
 ---@return boolean, string|nil
 function Police.bill(officerSrc, targetSrc, amount, reason)
     if not Police.isPolice(officerSrc) then return false, Kora.lang('Notify.on_duty_police') end
+    if not Kora.guard.rate(officerSrc, 'police:bill', 6, 10000) then return false, Kora.lang('Notify.slow_down') end
     amount = tonumber(amount)
     if not amount or amount ~= math.floor(amount) or amount <= 0 or amount > MAX_FINE then return false, Kora.lang('Notify.invalid_fine_amount') end
     if not targetSrc or not exports.kora_core:getPlayerData(targetSrc) then return false, Kora.lang('Notify.player_not_found') end
