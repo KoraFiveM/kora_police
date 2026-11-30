@@ -91,6 +91,8 @@ Config.incapacitated = {
 
 Config.jail = {
     defaultMinutes = 10,               -- fallback sentence length when a cuff-and-book flow doesn't specify one
+    maxMinutes = 120,                  -- longest sentence an officer can hand out; 0 disables the cap (old behaviour)
+    maxDistance = 10.0,                -- the officer must be this close to the person being booked; false disables the check (old behaviour)
 }
 
 Config.evidence = {
@@ -241,6 +243,7 @@ Config.impound = {
     fee = 500,                         -- default civilian impound fee (Core.garage.impound's `fee` argument)
     maxFee = 10000,                    -- cap on the stock police:server:Impound `price` argument
     takeOutDistance = 10.0,            -- metres from a lot a stock police:server:TakeOutImpound must be made
+    requireLotProximity = true,        -- kora_police:server:retrieveImpound also needs the player within takeOutDistance of a lot; false restores the old behaviour
     progress = {
         enabled = true,                -- show a cancellable progress bar and only impound once it completes; false = instant
         duration = 5000,               -- ms
@@ -257,6 +260,7 @@ Config.impound = {
 Config.plateFlags = {
     mirrorToMdt = true,                -- also write/resolve an active vehicle BOLO in kora_mdt (kora_mdt_bolos) so flagged plates show in the MDT; skipped when kora_mdt is not started
     days = 7,                          -- days the MDT BOLO stays active (kora_mdt may cap it with its own boloMaxDays)
+    restrictToPolice = true,           -- only police can report a spotted plate or look up whether one is flagged; false restores the old open behaviour
 }
 
 Config.spikes = {

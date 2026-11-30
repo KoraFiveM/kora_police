@@ -84,4 +84,25 @@ h.test('flagging mirrors an active vehicle BOLO into kora_mdt and unflagging res
     h.assertTrue(Police.flagPlate(OFFICER, 'NOMDT2', 'x'), 'works without kora_mdt')
 end)
 
+h.test('only police can look up a flag, unless restrictToPolice is off', function()
+    Police.flagPlate(OFFICER, 'LOOK001', 'wanted')
+    local lookup = Kora.callback.registry['kora_police:server:isPlateFlagged']
+    h.assertTrue((lookup(OFFICER, 'LOOK001')), 'an officer sees the flag')
+    h.assertFalse((lookup(CIVILIAN, 'LOOK001')), 'a civilian does not')
+    Config.plateFlags.restrictToPolice = false
+    h.assertTrue((lookup(CIVILIAN, 'LOOK001')), 'the flag restores the old open lookup')
+    Config.plateFlags.restrictToPolice = true
+end)
+
+h.test('a repeated alert for the same plate is held back by the cooldown', function()
+    Police.flagPlate(OFFICER, 'COOL001', 'wanted')
+    local function alerts() return #handle.clientEventsFor('kora_police:client:flaggedPlateTriggered') end
+    local before = alerts()
+    Police.triggerFlaggedPlate(OFFICER, 'COOL001')
+    local first = alerts()
+    Police.triggerFlaggedPlate(OFFICER, 'COOL001')
+    h.assertTrue(first > before, 'the first alert is delivered')
+    h.assertEqual(alerts(), first, 'the second alert inside the cooldown is dropped')
+end)
+
 h.report('plate_flag')
