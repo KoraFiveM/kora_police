@@ -4,7 +4,7 @@ AddEventHandler = function(name, fn) events[name] = fn end
 RegisterNetEvent = function(name, fn) events[name] = fn end
 exports = function(name, fn) native[name] = fn end
 TriggerEvent = function() end
-Kora = { compat = dofile('../kora_lib/compat/provider.lua')() }
+Kora = { compat = (function() local saved = Kora; dofile('../kora_lib/build/initiate.lua'); dofile('../kora_lib/modules/bridge/compat/shared/provide_export.lua'); local compat = Kora.compat; Kora = saved; return compat end)() }
 dofile('client/core.lua')
 
 h.test('stock IsHandcuffed export uses the native cuff state and retains lowercase callers', function()

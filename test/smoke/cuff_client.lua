@@ -122,7 +122,7 @@ local function bag(serverId) bags[serverId] = bags[serverId] or {}; return bags[
 function _G.Player(serverId) return { state = bag(serverId) } end
 
 Kora = {
-    compat = dofile('../kora_lib/compat/provider.lua')(),
+    compat = (function() local saved = Kora; dofile('../kora_lib/build/initiate.lua'); dofile('../kora_lib/modules/bridge/compat/shared/provide_export.lua'); local compat = Kora.compat; Kora = saved; return compat end)(),
     cache = {
         ped = function() return ped end, playerId = function() return 0 end, isDead = function() return dead end,
         vehicle = function() return vehicle end,

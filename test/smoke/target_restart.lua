@@ -110,7 +110,7 @@ _G.exports = setmetatable({}, {
     end,
 })
 
-Kora.compat = dofile('../kora_lib/compat/provider.lua')()
+Kora.compat = (function() local saved = Kora; dofile('../kora_lib/build/initiate.lua'); dofile('../kora_lib/modules/bridge/compat/shared/provide_export.lua'); local compat = Kora.compat; Kora = saved; return compat end)()
 dofile('config.lua')
 dofile('client/core.lua')
 

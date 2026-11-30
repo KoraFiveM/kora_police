@@ -79,7 +79,11 @@ local function client(src)
             end,
         },
     }, { __call = function() end })
-    env.Kora.compat = assert(loadfile(resource .. '/../kora_lib/compat/provider.lua', 't', env))()()
+    local lib = resource .. '/../kora_lib/'
+    local saved = env.Kora
+    assert(loadfile(lib .. 'build/initiate.lua', 't', env))()
+    assert(loadfile(lib .. 'modules/bridge/compat/shared/provide_export.lua', 't', env))()
+    saved.compat, env.Kora = env.Kora.compat, saved
     assert(loadfile(resource .. '/config.lua', 't', env))()
     assert(loadfile(resource .. '/client/core.lua', 't', env))()
     assert(loadfile(resource .. '/client/evidence.lua', 't', env))()
