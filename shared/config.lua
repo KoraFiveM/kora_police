@@ -233,6 +233,7 @@ Config.objects = {
 
 Config.tracker = {
     locationCooldown = 5000,           -- minimum ms between stock police:server:SendTrackerLocation replies from one player
+    legacyEvent = true,                -- also send the stock police:client:SendTrackerLocation event (for scripts listening to it); false halves tracker traffic
 }
 
 Config.heli = {
