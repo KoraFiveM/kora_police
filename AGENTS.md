@@ -1,6 +1,6 @@
 # kora_police agent guide
 
-`kora_police` is the Kora police / law-enforcement job resource: cuffing, escort and drag, search and seizure, citations, jail booking, evidence and ballistic casings, a grade-gated armory, dispatch calls, duty and patrol fleet, spike strips, plate flags, trackers and impound, plus a `qb-policejob` compatibility layer. Layout: `fxmanifest.lua` (explicit script load order), `config.lua` (single `Config` table), `server/` (shared `Police` table in `core.lua`, one file per feature, `compat/` for legacy events), `client/` (target options, animations, detectors), `test/smoke/` (offline Lua regression tests) and `tests/` (kora_qa feature files).
+`kora_police` is the Kora police / law-enforcement job resource: cuffing, escort and drag, search and seizure, citations, jail booking, evidence and ballistic casings, a grade-gated armory, dispatch calls, duty and patrol fleet, spike strips, plate flags, trackers and impound, plus a `qb-policejob` compatibility layer. Layout: `fxmanifest.lua` (explicit script load order), `config.lua` (single `Config` table), `server/` (shared `Police` table in `core.lua`, one file per feature, `compat/` for legacy events), `client/` (target options, animations, detectors), `.workspace/test/smoke/` (offline Lua regression tests) and `tests/` (kora_qa feature files).
 
 ## Documentation
 
@@ -14,7 +14,7 @@ Docs rules: plain Markdown with `title`/`sidebar_position` front matter (no `id`
 
 ## Shared contribution standards
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before editing. Humans and agents follow
+Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) before editing. Humans and agents follow
 the same Kora standards and self-contained local Lua checks. Preserve the domain
 constraints above and in module guides; record policy conflicts explicitly.
 
