@@ -35,5 +35,5 @@ Current version: see `version` in `fxmanifest.lua`.
 
 ## Testing
 
-- `test/run.sh` runs the offline Lua smoke tests in `test/smoke/` against mocks (`test/mocks.lua`, `test/harness.lua`). They do not start FiveM.
+- `.workspace/test/run.sh` runs the offline Lua smoke tests in `.workspace/test/smoke/` against mocks (`.workspace/test/mocks.lua`, `.workspace/test/harness.lua`). They do not start FiveM.
 - `tests/checklist-police-and-ems.feature` holds manual QA scenarios for `kora_qa` (registered with `qa_feature` in `fxmanifest.lua`).
