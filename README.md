@@ -9,7 +9,7 @@
 
 # kora_police
 
-Police / law-enforcement job for Kora servers. Documentation is in [`docs/`](docs/index.md).
+Police / law-enforcement job for Kora servers. Documentation is in [`.workspace/docs/`](.workspace/docs/index.md).
 
 ## Install
 
@@ -19,4 +19,4 @@ Police / law-enforcement job for Kora servers. Documentation is in [`docs/`](doc
 
 ## Configuration
 
-Settings live in `config.lua`, `shared/config.lua`. Debug output is off by default.
+Settings live in `shared/config.lua`. Debug output is off by default.
