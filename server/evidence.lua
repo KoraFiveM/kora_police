@@ -172,7 +172,7 @@ local function bagItem()
 end
 
 ---Notification for a failed bag removal: a clear "you need X" message when the
----bag is simply missing, the inventory's own reason for any other failure.
+---bag is missing, the inventory's own reason for any other failure.
 local function bagFailureMessage(removeErr, what)
     if removeErr and not tostring(removeErr):lower():find('not enough', 1, true) then return removeErr end
     local template = Config.evidence.missingBagMessage or 'You need an %s to collect %s.'

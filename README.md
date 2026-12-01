@@ -19,4 +19,4 @@ Police / law-enforcement job for Kora servers. Documentation is in [`.workspace/
 
 ## Configuration
 
-Settings live in `config.lua`, `shared/config.lua`. Debug output is off by default.
+Settings live in `shared/config.lua`. Debug output is off by default.
