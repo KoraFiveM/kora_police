@@ -6,7 +6,6 @@
 -- it stops, so they have to be re-made), while kora_lib's blip registry only clears
 -- when kora_police stops. Creating them there stacked a second station blip on the
 -- map every time kora_target was restarted.
---
 -- Coordinates come from the same Config.duty.points a zone is built from, so a
 -- moved station cannot leave a stale blip behind.
 local function registerStationBlips()
@@ -63,7 +62,12 @@ local function registerDutyZones()
                         return Police.isOnDuty()
                     end,
                     onSelect = function()
-                        TriggerServerEvent('kora_police:server:spawnDutyVehicle', plate, veh.coords, veh.coords.w or 0.0)
+                        TriggerServerEvent(
+                            'kora_police:server:spawnDutyVehicle',
+                            plate,
+                            veh.coords,
+                            veh.coords.w or 0.0
+                        )
                     end,
                 },
             },
@@ -88,5 +92,7 @@ end
 registerDutyZones()
 
 AddEventHandler('onClientResourceStart', function(resourceName)
-    if resourceName == 'kora_target' then registerDutyZones() end
+    if resourceName == 'kora_target' then
+        registerDutyZones()
+    end
 end)

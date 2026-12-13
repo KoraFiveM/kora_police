@@ -3,7 +3,9 @@
 -- runs the local tyre-deflate proximity check.
 
 function Police.requestSpikeStrip()
-    if not Police.isOnDuty() then return end
+    if not Police.isOnDuty() then
+        return
+    end
     local ped = Kora.cache.ped()
     local coords = Kora.cache.coords()
     local forward = GetEntityForwardVector(ped)
@@ -21,16 +23,22 @@ local scanRunning = false
 -- 'vehicle' edge starts it, and leaving the vehicle (or the last strip going)
 -- ends it, so there is no on-foot idle polling.
 local function startScan()
-    if scanRunning or not next(activeStrips) or not Kora.cache.vehicle() then return end
+    if scanRunning or not next(activeStrips) or not Kora.cache.vehicle() then
+        return
+    end
     scanRunning = true
 
     CreateThread(function()
         local scans = 0
         while next(activeStrips) do
             local vehicle = Kora.cache.vehicle()
-            if not vehicle then break end
+            if not vehicle then
+                break
+            end
 
-            if Config.performance.diagnostics then scans = scans + 1 end
+            if Config.performance.diagnostics then
+                scans = scans + 1
+            end
             local vCoords = GetEntityCoords(vehicle)
             local maxDistance = Config.spikes.deflateDistance
             local maxDistanceSq = maxDistance * maxDistance
@@ -40,7 +48,9 @@ local function startScan()
                 local dy = vCoords.y - stripCoords.y
                 local dz = vCoords.z - stripCoords.z
                 if dx * dx + dy * dy + dz * dz <= maxDistanceSq then
-                    for wheel = 0, 5 do SetVehicleTyreBurst(vehicle, wheel, true, 1000.0) end
+                    for wheel = 0, 5 do
+                        SetVehicleTyreBurst(vehicle, wheel, true, 1000.0)
+                    end
                     break
                 end
             end
@@ -80,12 +90,16 @@ end)
 -- at load and again on its restart; startScan() seeds from the current vehicle.
 local function watchVehicle()
     Kora.cache.onChange('vehicle', function(vehicle)
-        if vehicle then startScan() end
+        if vehicle then
+            startScan()
+        end
     end)
     startScan()
 end
 
 watchVehicle()
 AddEventHandler('onClientResourceStart', function(resource)
-    if resource == 'kora_lib' then watchVehicle() end
+    if resource == 'kora_lib' then
+        watchVehicle()
+    end
 end)

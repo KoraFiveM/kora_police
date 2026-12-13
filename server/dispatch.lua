@@ -1,14 +1,12 @@
 -- Police calls are raised through kora_dispatch, which owns the call lifecycle and
 -- every bit of presentation. This file only supplies the police-specific parts:
 -- what counts as a police matter, and how each incident is worded.
---
 -- exports.kora_core:alert is deliberately still reachable for third-party scripts
 -- written against the older fan-out -- kora_dispatch mirrors it -- but nothing here
 -- goes through it any more.
 
 -- src -> GetGameTimer() of that officer's last panic alarm. Server-side because
 -- a client-side cooldown is a suggestion: the net event is reachable directly.
---
 -- Declared at the top because the lifecycle handlers below clear it; a `local`
 -- further down would leave those reading an undeclared GLOBAL instead, which is
 -- nil and errors on index.
@@ -16,36 +14,62 @@ local lastPanicAt = {}
 
 local playerAlerts = {
     ['kora_police:backup'] = {
-        jobTypes = { Config.police.jobType }, code = '10-78', title = 'Backup Requested',
-        message = 'An on-duty officer is requesting backup.', priority = 2, icon = 'radio',
+        jobTypes = { Config.police.jobType },
+        code = '10-78',
+        title = 'Backup Requested',
+        message = 'An on-duty officer is requesting backup.',
+        priority = 2,
+        icon = 'radio',
         cooldown = Config.dispatch.backupCooldown,
         requiredJobType = Config.police.jobType,
     },
     ['kora_police:gunfire'] = {
-        jobTypes = { Config.police.jobType }, code = '10-31', title = 'Shots Fired',
-        message = 'Gunfire was reported nearby.', priority = 1, icon = 'crosshair',
+        jobTypes = { Config.police.jobType },
+        code = '10-31',
+        title = 'Shots Fired',
+        message = 'Gunfire was reported nearby.',
+        priority = 1,
+        icon = 'crosshair',
         cooldown = Config.dispatch.shotsFiredCooldown,
     },
     ['kora_police:gunfire:suppressed'] = {
-        jobTypes = { Config.police.jobType }, code = '10-31', title = 'Suppressed Gunfire',
-        message = 'Possible suppressed gunfire was reported nearby.', priority = 2, icon = 'crosshair',
+        jobTypes = { Config.police.jobType },
+        code = '10-31',
+        title = 'Suppressed Gunfire',
+        message = 'Possible suppressed gunfire was reported nearby.',
+        priority = 2,
+        icon = 'crosshair',
         cooldown = Config.dispatch.shotsFiredCooldown,
     },
     ['kora_police:vehicle-theft'] = {
-        jobTypes = { Config.police.jobType }, code = '10-16', title = 'Vehicle Theft',
-        message = 'A vehicle theft was reported nearby.', priority = 2, icon = 'car',
+        jobTypes = { Config.police.jobType },
+        code = '10-16',
+        title = 'Vehicle Theft',
+        message = 'A vehicle theft was reported nearby.',
+        priority = 2,
+        icon = 'car',
         cooldown = Config.dispatch.vehicleTheftCooldown,
     },
     ['kora_police:melee'] = {
-        jobTypes = { Config.police.jobType }, code = '10-10', title = 'Fight in Progress',
-        message = 'A fight was reported nearby.', priority = 3, icon = 'person',
+        jobTypes = { Config.police.jobType },
+        code = '10-10',
+        title = 'Fight in Progress',
+        message = 'A fight was reported nearby.',
+        priority = 3,
+        icon = 'person',
         cooldown = Config.dispatch.meleeCooldown,
     },
 }
 
 for key, definition in pairs(playerAlerts) do
     local ok, err = exports.kora_dispatch:registerPlayerAlert(key, definition)
-    if not ok then Kora.logging.error('dispatch.alert_register_failed', 'Could not register dispatch alert', { alert = key, error = tostring(err) }) end
+    if not ok then
+        Kora.logging.error(
+            'dispatch.alert_register_failed',
+            'Could not register dispatch alert',
+            { alert = key, error = tostring(err) }
+        )
+    end
 end
 
 ---Raises a law-enforcement call. Defaults target the whole LEO service (police,
@@ -79,21 +103,29 @@ Police.broadcastCopCount = broadcastCopCount
 
 AddEventHandler('QBCore:Server:SetDuty', function(src)
     local job = Police.job(src)
-    if job and job.type == Config.police.jobType then broadcastCopCount() end
+    if job and job.type == Config.police.jobType then
+        broadcastCopCount()
+    end
 end)
 AddEventHandler('QBCore:Server:OnJobUpdate', function(_, job)
-    if job and job.type == Config.police.jobType then broadcastCopCount() end
+    if job and job.type == Config.police.jobType then
+        broadcastCopCount()
+    end
 end)
 AddEventHandler('playerDropped', function()
     local job = Police.job(source)
     lastPanicAt[source] = nil
-    if job and job.type == Config.police.jobType then broadcastCopCount() end
+    if job and job.type == Config.police.jobType then
+        broadcastCopCount()
+    end
 end)
 
 -- Going off duty ends the shift the alarm belonged to. Coming back on and
 -- immediately needing help is a new emergency, not a repeat of the old one.
 AddEventHandler('QBCore:Server:SetDuty', function(src, onDuty)
-    if not onDuty then lastPanicAt[src] = nil end
+    if not onDuty then
+        lastPanicAt[src] = nil
+    end
 end)
 
 ---Whether a source is on-duty law enforcement, by job TYPE.
@@ -127,13 +159,14 @@ end
 -- else wanting a police call (a robbery script, a drug lab) calls
 -- exports.kora_dispatch:createCall directly.
 Kora.events.register('kora_police:server:requestBackup', function(src)
-    if not Police.isLeo(src) then return end
+    if not Police.isLeo(src) then
+        return
+    end
 
     local callId, reason, remaining = exports.kora_dispatch:createPlayerCall(src, 'kora_police:backup')
     if not callId then
         Kora.bridge.sendNotify(src, {
-            message = remaining
-                and ('A backup request is already active (%ds).'):format(math.ceil(remaining / 1000))
+            message = remaining and ('A backup request is already active (%ds).'):format(math.ceil(remaining / 1000))
                 or ('Dispatch could not create the call: %s.'):format(reason or 'unknown error'),
             type = 'error',
         })
@@ -141,7 +174,6 @@ Kora.events.register('kora_police:server:requestBackup', function(src)
 end, { rateLimit = { max = 2, window = 5000 } })
 
 -- The panic button: officer down.
---
 -- TWO calls, deliberately. Police and EMS are separate services with separate
 -- feeds, separate histories and separate wording -- an officer needs backup, a
 -- paramedic needs a patient location. Bundling them into one "emergency" call
@@ -152,10 +184,14 @@ end, { rateLimit = { max = 2, window = 5000 } })
 ---@return integer remainingMs
 function Police.panicCooldownElapsed(src)
     local last = lastPanicAt[src]
-    if not last then return true, 0 end
+    if not last then
+        return true, 0
+    end
 
     local remaining = Config.dispatch.panicCooldown - (GetGameTimer() - last)
-    if remaining <= 0 then return true, 0 end
+    if remaining <= 0 then
+        return true, 0
+    end
     return false, remaining
 end
 
@@ -167,7 +203,9 @@ end
 
 RegisterNetEvent('kora_police:server:panic', function()
     local src = source
-    if not Police.isLeo(src) then return end
+    if not Police.isLeo(src) then
+        return
+    end
 
     -- One press raises TWO calls, so a mashed key doubles up in both services'
     -- feeds. The officer is told their alarm is already out rather than being
@@ -190,7 +228,9 @@ RegisterNetEvent('kora_police:server:panic', function()
     -- can be fired at arbitrary coordinates is a way to pull every unit on the
     -- server to a spot of the caller's choosing.
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then return end
+    if not ped or ped == 0 then
+        return
+    end
     local position = GetEntityCoords(ped)
     local coords = { x = position.x, y = position.y, z = position.z }
 
@@ -221,6 +261,8 @@ end)
 -- call and what it may contain -- a client cannot hand over a priority, a
 -- service, or anyone else's coordinates.
 Kora.events.register('kora_police:server:crimeDetected', function(src, incident)
-    if playerAlerts[incident] == nil or incident == 'kora_police:backup' then return end
+    if playerAlerts[incident] == nil or incident == 'kora_police:backup' then
+        return
+    end
     exports.kora_dispatch:createPlayerCall(src, incident)
 end, { rateLimit = { max = 8, window = 5000 } })

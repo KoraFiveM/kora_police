@@ -1,6 +1,5 @@
 -- Dispatch presentation now belongs entirely to kora_dispatch: the call feed, the
 -- map, history, the response state machine and the route blip all live there.
---
 -- What remains is the police-specific side: the officer-facing commands that
 -- RAISE calls, and the cop-count listeners other police features read.
 
@@ -16,7 +15,6 @@ RegisterCommand('backup', requestBackup, false)
 
 -- The panic button. Real qb-policejob had one (police:client:SendPoliceEmergencyAlert)
 -- and the new resource lost it entirely -- an officer down had no way to say so.
---
 -- It raises TWO calls on purpose: one to law enforcement, one to EMS. They are
 -- separate incidents with different wording, different priorities from each
 -- service's point of view, and separate histories to clear -- which is exactly
@@ -26,7 +24,9 @@ Kora.keybind.add({
     description = Kora.lang('Dispatch.panic_button'),
     defaultKey = Config.dispatch.panicKey,
     onPressed = function()
-        if not Police.isOnDuty() then return end
+        if not Police.isOnDuty() then
+            return
+        end
         -- No coordinates sent: the server reads them from the officer's own
         -- ped, so a modified client cannot fire the alarm at a location of its
         -- choosing and pull every unit on the server there.

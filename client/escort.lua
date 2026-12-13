@@ -16,12 +16,32 @@ end
 
 local function attachTo(otherServerId, offset, rotation, bone)
     local otherPlayer = GetPlayerFromServerId(otherServerId)
-    if otherPlayer == -1 then return false end
+    if otherPlayer == -1 then
+        return false
+    end
     local otherPed = GetPlayerPed(otherPlayer)
-    if not otherPed or otherPed == 0 then return false end
+    if not otherPed or otherPed == 0 then
+        return false
+    end
     local myPed = PlayerPedId()
     rotation = rotation or NO_ROTATION
-    AttachEntityToEntity(myPed, otherPed, bone or 0, offset.x, offset.y, offset.z, rotation.x, rotation.y, rotation.z, false, false, false, false, 2, true)
+    AttachEntityToEntity(
+        myPed,
+        otherPed,
+        bone or 0,
+        offset.x,
+        offset.y,
+        offset.z,
+        rotation.x,
+        rotation.y,
+        rotation.z,
+        false,
+        false,
+        false,
+        false,
+        2,
+        true
+    )
     return true
 end
 
@@ -103,14 +123,20 @@ end, false)
 local lastReleaseAt = 0
 
 local function targetingActive()
-    local ok, state = pcall(function() return exports.kora_target:getState() end)
+    local ok, state = pcall(function()
+        return exports.kora_target:getState()
+    end)
     return ok and type(state) == 'table' and state.active == true
 end
 
 local function releaseDrag()
-    if not Police.draggedTarget then return end
+    if not Police.draggedTarget then
+        return
+    end
     local now = GetGameTimer()
-    if now - lastReleaseAt < 750 then return end
+    if now - lastReleaseAt < 750 then
+        return
+    end
     lastReleaseAt = now
     TriggerServerEvent('kora_police:server:stopDrag', Police.draggedTarget)
 end
@@ -122,7 +148,9 @@ do
     local command = cfg.releaseCommand
     if type(command) == 'string' and command ~= '' then
         RegisterCommand(command, function()
-            if targetingActive() then return end
+            if targetingActive() then
+                return
+            end
             releaseDrag()
         end, false)
     end
@@ -133,14 +161,18 @@ do
             defaultKey = cfg.releaseKey,
             disabled = true,
             onPressed = function()
-                if not targetingActive() then releaseDrag() end
+                if not targetingActive() then
+                    releaseDrag()
+                end
             end,
         })
     end
 end
 
 local function setReleaseKeyActive(active)
-    if releaseBinding then releaseBinding.disable(not active) end
+    if releaseBinding then
+        releaseBinding.disable(not active)
+    end
 end
 
 -- Optional fallback, off by default (Config.drag.releaseControl = 0): poll a
@@ -150,11 +182,15 @@ local releasePollRunning = false
 
 local function startReleasePoll()
     local control = tonumber((Config.drag or {}).releaseControl)
-    if releasePollRunning or not control or control <= 0 then return end
+    if releasePollRunning or not control or control <= 0 then
+        return
+    end
     releasePollRunning = true
     CreateThread(function()
         while Police.draggedTarget do
-            if IsControlJustPressed(0, control) and not targetingActive() then releaseDrag() end
+            if IsControlJustPressed(0, control) and not targetingActive() then
+                releaseDrag()
+            end
             Wait(0)
         end
         releasePollRunning = false
@@ -165,18 +201,28 @@ end
 local releasePromptId
 
 local function hideReleasePrompt()
-    if not releasePromptId then return end
+    if not releasePromptId then
+        return
+    end
     pcall(Kora.bridge.hideText, releasePromptId)
     releasePromptId = nil
 end
 
 local function showReleasePrompt()
     local cfg = Config.drag or {}
-    if cfg.releasePrompt == false then return end
+    if cfg.releasePrompt == false then
+        return
+    end
     hideReleasePrompt()
     local key = type(cfg.releaseKey) == 'string' and cfg.releaseKey ~= '' and cfg.releaseKey or nil
-    local ok, id = pcall(Kora.bridge.drawText, Kora.lang('Dispatch.release_drag'), { key = key, icon = 'hand', position = 'right-center' })
-    if ok then releasePromptId = id end
+    local ok, id = pcall(
+        Kora.bridge.drawText,
+        Kora.lang('Dispatch.release_drag'),
+        { key = key, icon = 'hand', position = 'right-center' }
+    )
+    if ok then
+        releasePromptId = id
+    end
 end
 
 -- The dragger's ped may not be streamed in on this client yet when the server
@@ -185,12 +231,18 @@ end
 RegisterNetEvent('kora_police:client:dragStart', function(draggerServerId)
     Police.dragger = draggerServerId
     local offset, rotation, bone = dragSettings()
-    if attachTo(draggerServerId, offset, rotation, bone) then return end
+    if attachTo(draggerServerId, offset, rotation, bone) then
+        return
+    end
     CreateThread(function()
         for _ = 1, 10 do
             Wait(500)
-            if Police.dragger ~= draggerServerId then return end
-            if attachTo(draggerServerId, offset, rotation, bone) then return end
+            if Police.dragger ~= draggerServerId then
+                return
+            end
+            if attachTo(draggerServerId, offset, rotation, bone) then
+                return
+            end
         end
     end)
 end)
@@ -202,7 +254,10 @@ end)
 RegisterNetEvent('kora_police:client:dragStartSelf', function(targetServerId)
     Police.draggedTarget = targetServerId
     if (Config.drag or {}).releaseHint ~= false then
-        Police.notify(Kora.lang('Notify.dragging_player', tostring((Config.drag or {}).releaseCommand or 'releasedrag')), 'info')
+        Police.notify(
+            Kora.lang('Notify.dragging_player', tostring((Config.drag or {}).releaseCommand or 'releasedrag')),
+            'info'
+        )
     end
     setReleaseKeyActive(true)
     startReleasePoll()
@@ -231,7 +286,8 @@ local function registerEscortTargets()
             label = Kora.lang('Menu.stop_escorting'),
             icon = 'footprints',
             canInteract = function(entity)
-                return Police.escortedTarget ~= nil and GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity)) == Police.escortedTarget
+                return Police.escortedTarget ~= nil
+                    and GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity)) == Police.escortedTarget
             end,
             onSelect = function()
                 TriggerServerEvent('kora_police:server:deEscort', Police.escortedTarget)
@@ -244,7 +300,10 @@ local function registerEscortTargets()
                 return not Police.draggedTarget and Police.isPedRestrained(entity)
             end,
             onSelect = function(entity)
-                TriggerServerEvent('kora_police:server:startDrag', GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity)))
+                TriggerServerEvent(
+                    'kora_police:server:startDrag',
+                    GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity))
+                )
             end,
         },
     }, Config.cuff.distance)
@@ -268,5 +327,7 @@ end
 registerEscortTargets()
 
 AddEventHandler('onClientResourceStart', function(resourceName)
-    if resourceName == 'kora_target' then registerEscortTargets() end
+    if resourceName == 'kora_target' then
+        registerEscortTargets()
+    end
 end)

@@ -6,10 +6,12 @@
 
 CreateThread(function()
     for _, door in ipairs(Config.breach.doors) do
-        if door.enabled == false then goto continue end
+        if door.enabled == false then
+            goto continue
+        end
         local doorHash = joaat(door.id)
         AddDoorToSystem(doorHash, joaat(door.model), door.coords.x, door.coords.y, door.coords.z, false, false, false)
-        DoorSystemSetDoorState(doorHash, 1, false, false)  -- locked
+        DoorSystemSetDoorState(doorHash, 1, false, false) -- locked
         door.hash = doorHash
         ::continue::
     end
@@ -22,7 +24,7 @@ local function attemptBreach(door)
         return
     end
 
-    DoorSystemSetDoorState(door.hash, 0, false, false)  -- unlocked
+    DoorSystemSetDoorState(door.hash, 0, false, false) -- unlocked
     Police.notify(Kora.lang('Notify.door_breached'), 'success')
     SetTimeout(door.unlockedFor or 30000, function()
         DoorSystemSetDoorState(door.hash, 1, false, false)
@@ -32,7 +34,9 @@ end
 local function registerBreachDoorTargets()
     Police.target.reset('breachDoors')
     for _, door in ipairs(Config.breach.doors) do
-        if door.enabled == false then goto continue end
+        if door.enabled == false then
+            goto continue
+        end
         Police.target.box('breachDoors', {
             coords = door.coords,
             size = { x = 1.2, y = 1.2, z = 2.2 },
@@ -57,5 +61,7 @@ end
 CreateThread(registerBreachDoorTargets)
 
 AddEventHandler('onClientResourceStart', function(resourceName)
-    if resourceName == 'kora_target' then registerBreachDoorTargets() end
+    if resourceName == 'kora_target' then
+        registerBreachDoorTargets()
+    end
 end)

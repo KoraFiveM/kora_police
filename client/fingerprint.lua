@@ -12,7 +12,9 @@ local function registerFingerprintTargets()
             onSelect = function(entity)
                 local targetServerId = GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity))
                 local fingerprint = Kora.callback.trigger('kora_police:server:getFingerprint', targetServerId)
-                if fingerprint then Police.notify((Kora.lang('Notify.fingerprint')):format(fingerprint), 'info') end
+                if fingerprint then
+                    Police.notify((Kora.lang('Notify.fingerprint')):format(fingerprint), 'info')
+                end
             end,
         },
     }, Config.cuff.distance)
@@ -20,7 +22,9 @@ end
 registerFingerprintTargets()
 
 AddEventHandler('onClientResourceStart', function(resourceName)
-    if resourceName == 'kora_target' then registerFingerprintTargets() end
+    if resourceName == 'kora_target' then
+        registerFingerprintTargets()
+    end
 end)
 
 RegisterNetEvent('police:client:showFingerprint', function(fingerprint)

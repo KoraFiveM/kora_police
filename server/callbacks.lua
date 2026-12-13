@@ -3,8 +3,11 @@
 
 local SUPPRESSOR_COMPONENTS = {}
 for _, name in ipairs({
-    'COMPONENT_AT_PI_SUPP', 'COMPONENT_AT_PI_SUPP_02', 'COMPONENT_AT_AR_SUPP',
-    'COMPONENT_AT_AR_SUPP_02', 'COMPONENT_AT_SR_SUPP',
+    'COMPONENT_AT_PI_SUPP',
+    'COMPONENT_AT_PI_SUPP_02',
+    'COMPONENT_AT_AR_SUPP',
+    'COMPONENT_AT_AR_SUPP_02',
+    'COMPONENT_AT_SR_SUPP',
 }) do
     SUPPRESSOR_COMPONENTS[joaat(name) % 4294967296] = true
 end
@@ -46,7 +49,9 @@ end)
 -- Kora's own list form of the old `police:GetCops`: the on-duty officer sources
 -- of the police job, for police callers only.
 Kora.callback.register('kora_police:server:getCops', function(src)
-    if not Police.isPolice(src) then return {} end
+    if not Police.isPolice(src) then
+        return {}
+    end
     return dutySrcList()
 end)
 
@@ -54,12 +59,19 @@ end)
 ---which is all the stock robbery flow needs; officers may ask about anyone.
 local function isPlayerDead(src, target)
     target = tonumber(target) or src
-    if target ~= src and not Police.isPolice(src)
-        and Police.distanceBetween(src, target) > Config.cuff.distance then return false end
-    if Police.isDowned(target) then return true end
-    if exports.kora_core:getMetaData(target, 'isdead') ~= nil then return false end
+    if target ~= src and not Police.isPolice(src) and Police.distanceBetween(src, target) > Config.cuff.distance then
+        return false
+    end
+    if Police.isDowned(target) then
+        return true
+    end
+    if exports.kora_core:getMetaData(target, 'isdead') ~= nil then
+        return false
+    end
     local ped = GetPlayerPed(target)
-    if not ped or ped == 0 then return false end
+    if not ped or ped == 0 then
+        return false
+    end
     return GetEntityHealth(ped) <= 0
 end
 Kora.callback.register('police:isPlayerDead', isPlayerDead)
@@ -76,31 +88,51 @@ local function isSilencedWeapon(src, arg)
     if type(arg) == 'string' then
         wanted = joaat(arg) % 4294967296
     elseif type(arg) == 'number' then
-        if arg > 65535 or arg < 0 then wanted = arg % 4294967296 else target = arg end
+        if arg > 65535 or arg < 0 then
+            wanted = arg % 4294967296
+        else
+            target = arg
+        end
     end
-    if target ~= src and not Police.isPolice(src) then return false end
+    if target ~= src and not Police.isPolice(src) then
+        return false
+    end
     local ped = GetPlayerPed(target)
-    if not ped or ped == 0 then return false end
+    if not ped or ped == 0 then
+        return false
+    end
     local weapon = GetSelectedPedWeapon(ped)
     local equipped = exports.kora_inventory:GetEquippedWeapon(target)
-    if not equipped or type(equipped.name) ~= 'string' then return false end
+    if not equipped or type(equipped.name) ~= 'string' then
+        return false
+    end
     local equippedHash = joaat(equipped.name) % 4294967296
     -- The inventory is authoritative on what is held: it must be the selected
     -- weapon, and (stock form) the weapon the caller asked about.
-    if equippedHash ~= weapon % 4294967296 then return false end
-    if wanted and wanted ~= equippedHash then return false end
+    if equippedHash ~= weapon % 4294967296 then
+        return false
+    end
+    if wanted and wanted ~= equippedHash then
+        return false
+    end
     for _, component in ipairs(equipped.components or {}) do
         local hash = type(component) == 'string' and joaat(component) or component
-        if type(hash) == 'number' and SUPPRESSOR_COMPONENTS[hash % 4294967296] then return true end
+        if type(hash) == 'number' and SUPPRESSOR_COMPONENTS[hash % 4294967296] then
+            return true
+        end
     end
     return false
 end
 Kora.callback.register('police:IsSilencedWeapon', isSilencedWeapon)
 
 Kora.callback.register('police:IsPoliceForcePresent', function(src, coords, radius)
-    if not Police.isPolice(src) then return false end
+    if not Police.isPolice(src) then
+        return false
+    end
     coords = coords or (GetPlayerPed(src) ~= 0 and GetEntityCoords(GetPlayerPed(src)))
-    if not coords then return false end
+    if not coords then
+        return false
+    end
     radius = tonumber(radius) or Config.dispatch.robberyRadius
     for _, officer in ipairs(dutySrcList()) do
         local ped = GetPlayerPed(officer)
@@ -117,7 +149,9 @@ end)
 Kora.callback.register('police:server:IsPoliceForcePresent', function()
     for _, officer in ipairs(exports.kora_core:getPlayersByJobType(Config.police.jobType, true)) do
         local job = Police.job(officer)
-        if job and (tonumber(job.grade and job.grade.level) or 0) >= 2 then return true end
+        if job and (tonumber(job.grade and job.grade.level) or 0) >= 2 then
+            return true
+        end
     end
     return false
 end)
@@ -125,18 +159,26 @@ end)
 -- Stock shape: the list of status texts a player reported (drunk, gunpowder, ...).
 -- Stock answers anyone about anyone; here only an on-duty officer within reach.
 Kora.callback.register('police:GetPlayerStatus', function(src, target)
-    if not Police.isPolice(src) then return {} end
+    if not Police.isPolice(src) then
+        return {}
+    end
     target = tonumber(target) or src
-    if target ~= src and Police.distanceBetween(src, target) > Config.evidence.statusDistance then return {} end
+    if target ~= src and Police.distanceBetween(src, target) > Config.evidence.statusDistance then
+        return {}
+    end
     return Police.getPlayerStatusList(target)
 end)
 
 -- Kora's own richer record, kept under a native name for kora callers.
 Kora.callback.register('kora_police:server:getPlayerStatus', function(src, target)
-    if not Police.isPolice(src) then return nil end
+    if not Police.isPolice(src) then
+        return nil
+    end
     target = tonumber(target) or src
     local data = exports.kora_core:getPlayerData(target)
-    if not data then return nil end
+    if not data then
+        return nil
+    end
     return {
         citizenid = data.citizenid,
         job = data.job,
@@ -149,12 +191,16 @@ Kora.callback.register('kora_police:server:getPlayerStatus', function(src, targe
 end)
 
 Kora.callback.register('police:GetImpoundedVehicles', function(src)
-    if not Police.isPolice(src) then return {} end
+    if not Police.isPolice(src) then
+        return {}
+    end
     return Police.getImpoundedVehicles()
 end)
 
 local function isPlateFlagged(src, plate)
-    if not Police.isPolice(src) then return false end
+    if not Police.isPolice(src) then
+        return false
+    end
     return Police.isPlateFlagged(plate)
 end
 Kora.callback.register('police:IsPlateFlagged', isPlateFlagged)

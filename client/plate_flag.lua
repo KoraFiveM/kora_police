@@ -18,7 +18,9 @@ local function registerPlateFlagTargets()
                     { { id = 'reason', label = Kora.lang('Menu.reason'), type = 'text', default = 'BOLO' } },
                     ('Flag %s'):format(plate)
                 )
-                if not result or not result.values then return end
+                if not result or not result.values then
+                    return
+                end
                 TriggerServerEvent('kora_police:server:flagPlate', plate, result.values.reason)
             end,
         },
@@ -37,7 +39,9 @@ end
 registerPlateFlagTargets()
 
 AddEventHandler('onClientResourceStart', function(resourceName)
-    if resourceName == 'kora_target' then registerPlateFlagTargets() end
+    if resourceName == 'kora_target' then
+        registerPlateFlagTargets()
+    end
 end)
 
 local checked = {}
@@ -49,19 +53,25 @@ local function canScan()
 end
 
 local function startScan()
-    if scanRunning or not canScan() then return end
+    if scanRunning or not canScan() then
+        return
+    end
     scanRunning = true
 
     CreateThread(function()
         local scans, vehicles = 0, 0
         while canScan() do
             Wait(3000)
-            if not canScan() then break end
+            if not canScan() then
+                break
+            end
 
             local vehicle = Kora.cache.vehicle()
             local coords = GetEntityCoords(vehicle)
             local maxDistanceSq = 20.0 * 20.0
-            if Config.performance.diagnostics then scans = scans + 1 end
+            if Config.performance.diagnostics then
+                scans = scans + 1
+            end
 
             if GetGameTimer() - lastReset > 60000 then
                 checked = {}
@@ -70,7 +80,9 @@ local function startScan()
 
             for _, other in ipairs(GetGamePool('CVehicle')) do
                 if other ~= vehicle then
-                    if Config.performance.diagnostics then vehicles = vehicles + 1 end
+                    if Config.performance.diagnostics then
+                        vehicles = vehicles + 1
+                    end
                     local otherCoords = GetEntityCoords(other)
                     local dx = otherCoords.x - coords.x
                     local dy = otherCoords.y - coords.y
@@ -88,7 +100,11 @@ local function startScan()
 
         scanRunning = false
         if Config.performance.diagnostics then
-            Kora.logging.info('plate_flag.scanner_stopped', 'ALPR scanner stopped', { scans = scans, vehicleChecks = vehicles })
+            Kora.logging.info(
+                'plate_flag.scanner_stopped',
+                'ALPR scanner stopped',
+                { scans = scans, vehicleChecks = vehicles }
+            )
         end
     end)
 end
@@ -97,10 +113,14 @@ end
 -- registered at load and again on its restart (startScan seeds the current state).
 local function watchDriving()
     Kora.cache.onChange('vehicle', function(vehicle)
-        if vehicle then startScan() end
+        if vehicle then
+            startScan()
+        end
     end)
     Kora.cache.onChange('seat', function(seat)
-        if seat == -1 then startScan() end
+        if seat == -1 then
+            startScan()
+        end
     end)
 end
 

@@ -14,42 +14,74 @@ local function mdtMirrorEnabled()
 end
 
 local function mdtWarn(action, err)
-    Kora.logging.warn('plate_flag.mdt_bolo_failed', 'Could not mirror plate flag to the kora_mdt BOLO', { action = action, error = tostring(err) })
+    Kora.logging.warn(
+        'plate_flag.mdt_bolo_failed',
+        'Could not mirror plate flag to the kora_mdt BOLO',
+        { action = action, error = tostring(err) }
+    )
 end
 
 ---Plates read from a vehicle come space-padded and mixed case; the MDT looks plates up trimmed and upper-case.
 ---@param plate any
 ---@return string|nil
 local function normalizePlate(plate)
-    if type(plate) ~= 'string' then return nil end
+    if type(plate) ~= 'string' then
+        return nil
+    end
     plate = plate:match('^%s*(.-)%s*$'):upper()
-    if plate == '' or #plate > 15 then return nil end
+    if plate == '' or #plate > 15 then
+        return nil
+    end
     return plate
 end
 
 local function mdtFlag(officerSrc, plate, reason)
-    if not mdtMirrorEnabled() then return end
+    if not mdtMirrorEnabled() then
+        return
+    end
     local days = math.max(1, math.floor(tonumber((Config.plateFlags or {}).days) or 7))
     local title = ('Flagged plate %s'):format(plate)
     local author = Police.citizenId(officerSrc) or 'police'
     local ok, err = pcall(function()
-        local existing = Kora.sql.single("SELECT `id` FROM `kora_mdt_bolos` WHERE `subject_type` = 'vehicle' AND `subject_identifier` = ? AND `status` = 'active' LIMIT 1", { plate })
+        local existing = Kora.sql.single(
+            "SELECT `id` FROM `kora_mdt_bolos` WHERE `subject_type` = 'vehicle' AND `subject_identifier` = ? AND `status` = 'active' LIMIT 1",
+            { plate }
+        )
         if existing then
-            return Kora.sql.update('UPDATE `kora_mdt_bolos` SET `description` = ?, `expires_at` = DATE_ADD(NOW(), INTERVAL ? DAY) WHERE `id` = ?', { reason:sub(1, 1500), days, existing.id })
+            return Kora.sql.update(
+                'UPDATE `kora_mdt_bolos` SET `description` = ?, `expires_at` = DATE_ADD(NOW(), INTERVAL ? DAY) WHERE `id` = ?',
+                { reason:sub(1, 1500), days, existing.id }
+            )
         end
-        local id, insertErr = Kora.sql.insert([[INSERT INTO `kora_mdt_bolos`
+        local id, insertErr = Kora.sql.insert(
+            [[INSERT INTO `kora_mdt_bolos`
             (`subject_type`,`subject_identifier`,`title`,`description`,`author_citizenid`,`expires_at`)
-            VALUES ('vehicle',?,?,?,?,DATE_ADD(NOW(), INTERVAL ? DAY))]], { plate, title, reason:sub(1, 1500), author, days })
-        if not id then error(insertErr or 'insert failed', 0) end
+            VALUES ('vehicle',?,?,?,?,DATE_ADD(NOW(), INTERVAL ? DAY))]],
+            { plate, title, reason:sub(1, 1500), author, days }
+        )
+        if not id then
+            error(insertErr or 'insert failed', 0)
+        end
     end)
-    if not ok then mdtWarn('write', err) end
+    if not ok then
+        mdtWarn('write', err)
+    end
 end
 
 ---@return integer resolved how many active MDT BOLOs were closed
 local function mdtUnflag(plate)
-    if not mdtMirrorEnabled() then return 0 end
-    local ok, changed = pcall(Kora.sql.update, "UPDATE `kora_mdt_bolos` SET `status` = 'resolved' WHERE `subject_type` = 'vehicle' AND `subject_identifier` = ? AND `status` = 'active'", { plate })
-    if not ok then mdtWarn('resolve', changed); return 0 end
+    if not mdtMirrorEnabled() then
+        return 0
+    end
+    local ok, changed = pcall(
+        Kora.sql.update,
+        "UPDATE `kora_mdt_bolos` SET `status` = 'resolved' WHERE `subject_type` = 'vehicle' AND `subject_identifier` = ? AND `status` = 'active'",
+        { plate }
+    )
+    if not ok then
+        mdtWarn('resolve', changed)
+        return 0
+    end
     return tonumber(changed) or 0
 end
 
@@ -58,10 +90,16 @@ end
 ---@param reason string|nil
 ---@return boolean, string|nil
 function Police.flagPlate(officerSrc, plate, reason)
-    if not Police.isPolice(officerSrc) then return false, Kora.lang('Notify.on_duty_police') end
+    if not Police.isPolice(officerSrc) then
+        return false, Kora.lang('Notify.on_duty_police')
+    end
     plate = normalizePlate(plate)
-    if not plate then return false, Kora.lang('Notify.invalid_plate') end
-    if type(reason) ~= 'string' or reason:match('^%s*$') then reason = 'BOLO' end
+    if not plate then
+        return false, Kora.lang('Notify.invalid_plate')
+    end
+    if type(reason) ~= 'string' or reason:match('^%s*$') then
+        reason = 'BOLO'
+    end
     reason = reason:gsub('%c', ' '):sub(1, 200)
     Police.plateFlags[plate] = { reason = reason, flaggedBy = officerSrc, flaggedAt = os.time() }
     mdtFlag(officerSrc, plate, reason)
@@ -72,13 +110,19 @@ end
 ---@param plate string
 ---@return boolean, string|nil
 function Police.unflagPlate(officerSrc, plate)
-    if not Police.isPolice(officerSrc) then return false, Kora.lang('Notify.on_duty_police') end
+    if not Police.isPolice(officerSrc) then
+        return false, Kora.lang('Notify.on_duty_police')
+    end
     plate = normalizePlate(plate)
-    if not plate then return false, Kora.lang('Notify.invalid_plate') end
+    if not plate then
+        return false, Kora.lang('Notify.invalid_plate')
+    end
     -- Flags live in memory, so one set before a restart (or raised in the MDT
     -- itself) is only still known to the MDT: closing it there counts too.
     local resolved = mdtUnflag(plate)
-    if not Police.plateFlags[plate] and resolved == 0 then return false, Kora.lang('Notify.plate_is_not_flagged') end
+    if not Police.plateFlags[plate] and resolved == 0 then
+        return false, Kora.lang('Notify.plate_is_not_flagged')
+    end
     Police.plateFlags[plate] = nil
     return true
 end
@@ -87,7 +131,9 @@ end
 ---@return boolean flagged, table|nil entry
 function Police.isPlateFlagged(plate)
     plate = normalizePlate(plate)
-    if not plate then return false end
+    if not plate then
+        return false
+    end
     local entry = Police.plateFlags[plate]
     return entry ~= nil, entry
 end
@@ -101,10 +147,14 @@ local lastAlert = {}
 ---@param plate string
 function Police.triggerFlaggedPlate(spotterSrc, plate)
     local flagged, entry = Police.isPlateFlagged(plate)
-    if not flagged then return end
+    if not flagged then
+        return
+    end
     -- One alert per plate per cooldown, however many officers or clients report it.
     local key, now = normalizePlate(plate), GetGameTimer()
-    if lastAlert[key] and now - lastAlert[key] < ALERT_COOLDOWN_MS then return end
+    if lastAlert[key] and now - lastAlert[key] < ALERT_COOLDOWN_MS then
+        return
+    end
     lastAlert[key] = now
     for _, src in ipairs(exports.kora_core:getPlayersByJob(Config.police.job, true)) do
         TriggerClientEvent('kora_police:client:flaggedPlateTriggered', src, plate, entry.reason)
@@ -124,9 +174,15 @@ end
 ---@return boolean, string|nil
 function Police.legacyFlaggedPlate(spotterSrc, first, second)
     local plate = second
-    if type(plate) ~= 'string' and type(first) == 'string' then plate = first end
-    if type(plate) ~= 'string' or #plate == 0 or #plate > 16 then return false, Kora.lang('Notify.invalid_plate') end
-    if not Police.isPolice(spotterSrc) then return false, Kora.lang('Notify.on_duty_police') end
+    if type(plate) ~= 'string' and type(first) == 'string' then
+        plate = first
+    end
+    if type(plate) ~= 'string' or #plate == 0 or #plate > 16 then
+        return false, Kora.lang('Notify.invalid_plate')
+    end
+    if not Police.isPolice(spotterSrc) then
+        return false, Kora.lang('Notify.on_duty_police')
+    end
     Police.triggerFlaggedPlate(spotterSrc, plate:upper())
     return true
 end
@@ -136,7 +192,9 @@ local function restrictedToPolice()
 end
 
 RegisterNetEvent('kora_police:server:flagPlate', function(plate, reason)
-    if not Kora.guard.rate(source, 'police:plateFlag', 10, 10000) then return end
+    if not Kora.guard.rate(source, 'police:plateFlag', 10, 10000) then
+        return
+    end
     local ok, err = Police.flagPlate(source, plate, reason)
     if ok then
         Police.notify(source, 'Plate flagged.', 'success')
@@ -145,7 +203,9 @@ RegisterNetEvent('kora_police:server:flagPlate', function(plate, reason)
     end
 end)
 RegisterNetEvent('kora_police:server:unflagPlate', function(plate)
-    if not Kora.guard.rate(source, 'police:plateFlag', 10, 10000) then return end
+    if not Kora.guard.rate(source, 'police:plateFlag', 10, 10000) then
+        return
+    end
     local ok, err = Police.unflagPlate(source, plate)
     if ok then
         Police.notify(source, 'Plate unflagged.', 'success')
@@ -155,7 +215,9 @@ RegisterNetEvent('kora_police:server:unflagPlate', function(plate)
 end)
 RegisterNetEvent('kora_police:server:plateSpotted', function(plate)
     local src = source
-    if not Kora.guard.rate(src, 'police:plateSpotted', 30, 10000) then return end
+    if not Kora.guard.rate(src, 'police:plateSpotted', 30, 10000) then
+        return
+    end
     if restrictedToPolice() and not Police.isPolice(src) then
         Kora.guard.violation(src, 'police.plate_spotted')
         return
@@ -164,6 +226,8 @@ RegisterNetEvent('kora_police:server:plateSpotted', function(plate)
 end)
 
 Kora.callback.register('kora_police:server:isPlateFlagged', function(src, plate)
-    if restrictedToPolice() and not Police.isPolice(src, false) then return false end
+    if restrictedToPolice() and not Police.isPolice(src, false) then
+        return false
+    end
     return Police.isPlateFlagged(plate)
 end)

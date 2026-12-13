@@ -1,5 +1,4 @@
 -- Evidence storage. Two separate mechanisms, both reusing kora_inventory as-is:
---
 -- 1. The dedicated `KoraInventory.evidence`/`.confiscation` seize/open/release
 --    API (server/containers.lua) is a genuine "headless core" seam: it has no
 --    exports() registration and no net event, only bare Lua functions on a
@@ -12,7 +11,6 @@
 --    global with no cross-resource setter export for this one field) so that
 --    boundary is genuinely ready for whatever in-VM caller kora_inventory itself
 --    gains in the future.
---
 -- 2. What kora_police actually wires its own evidence-locker UI onto today is
 --    kora_inventory's ordinary, fully cross-resource-reachable STASH domain
 --    (`RegisterStash`, exported) -- a shared, job-gated container for
@@ -30,9 +28,12 @@
 -- fresh boot, not survival of that later restart.
 local function registerEvidenceLocker()
     exports.kora_inventory:RegisterStash(
-        Config.evidence.lockerStashId, Config.evidence.lockerLabel,
-        Config.evidence.lockerSlots, Config.evidence.lockerMaxWeight,
-        nil, { [Config.police.job] = Config.evidence.minGradeToAccess },
+        Config.evidence.lockerStashId,
+        Config.evidence.lockerLabel,
+        Config.evidence.lockerSlots,
+        Config.evidence.lockerMaxWeight,
+        nil,
+        { [Config.police.job] = Config.evidence.minGradeToAccess },
         Config.evidence.lockerCoords
     )
 end
@@ -40,7 +41,9 @@ end
 CreateThread(registerEvidenceLocker)
 
 AddEventHandler('onResourceStart', function(resourceName)
-    if resourceName == 'kora_inventory' then CreateThread(registerEvidenceLocker) end
+    if resourceName == 'kora_inventory' then
+        CreateThread(registerEvidenceLocker)
+    end
 end)
 
 -- Legacy "world evidence" compat -- blood drops / casings / fingerprints left
@@ -52,7 +55,9 @@ end)
 local evidenceCreatedAt = {}
 
 local function removeWorldEvidence(id)
-    if not Police.worldEvidence[id] then return end
+    if not Police.worldEvidence[id] then
+        return
+    end
     Police.worldEvidence[id] = nil
     -- Former observers may have gone off duty since the marker was created.
     TriggerClientEvent('kora_police:client:worldEvidenceRemoved', -1, id)
@@ -60,26 +65,38 @@ end
 
 local function markerCount()
     local count = 0
-    for _ in pairs(Police.worldEvidence) do count = count + 1 end
+    for _ in pairs(Police.worldEvidence) do
+        count = count + 1
+    end
     return count
 end
 
 local function evictOldestMarker()
     local oldestId, oldestAt
     for id, marker in pairs(Police.worldEvidence) do
-        if not oldestAt or marker.createdAt < oldestAt then oldestId, oldestAt = id, marker.createdAt end
+        if not oldestAt or marker.createdAt < oldestAt then
+            oldestId, oldestAt = id, marker.createdAt
+        end
     end
-    if oldestId then removeWorldEvidence(oldestId) end
+    if oldestId then
+        removeWorldEvidence(oldestId)
+    end
 end
 
 local function createWorldEvidence(src, evType, ballistic, suppliedCoords)
     local now = GetGameTimer()
-    if evidenceCreatedAt[src] and now - evidenceCreatedAt[src] < Config.evidence.createCooldown then return nil end
+    if evidenceCreatedAt[src] and now - evidenceCreatedAt[src] < Config.evidence.createCooldown then
+        return nil
+    end
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then return nil end
+    if not ped or ped == 0 then
+        return nil
+    end
     evidenceCreatedAt[src] = now
 
-    while markerCount() >= Config.evidence.maxWorldMarkers do evictOldestMarker() end
+    while markerCount() >= Config.evidence.maxWorldMarkers do
+        evictOldestMarker()
+    end
 
     local id = Police.nextEvidenceId
     Police.nextEvidenceId = Police.nextEvidenceId + 1
@@ -112,15 +129,24 @@ end
 ---@return string|nil caseId
 function Police.createBallisticCasing(src, round)
     local policy = (Config.evidence or {}).ballistic or {}
-    if policy.enabled ~= true or type(round) ~= 'table' then return nil end
-    if type(round.id) ~= 'string' or type(round.weaponSerial) ~= 'string' or type(round.weapon) ~= 'string' then return nil end
+    if policy.enabled ~= true or type(round) ~= 'table' then
+        return nil
+    end
+    if type(round.id) ~= 'string' or type(round.weaponSerial) ~= 'string' or type(round.weapon) ~= 'string' then
+        return nil
+    end
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then return nil end
+    if not ped or ped == 0 then
+        return nil
+    end
 
     local origin = GetEntityCoords(ped)
     local offset = math.max(0, tonumber(policy.casingOffset) or 0.75)
-    local coords = vector3(origin.x + ((math.random() * 2.0 - 1.0) * offset),
-        origin.y + ((math.random() * 2.0 - 1.0) * offset), origin.z)
+    local coords = vector3(
+        origin.x + ((math.random() * 2.0 - 1.0) * offset),
+        origin.y + ((math.random() * 2.0 - 1.0) * offset),
+        origin.z
+    )
     local caseId = casingId()
     local details = {
         caseId = caseId,
@@ -133,16 +159,35 @@ function Police.createBallisticCasing(src, round)
         lot = round.lot,
     }
     local id = createWorldEvidence(src, 'casing', details, coords)
-    if not id then return nil end
+    if not id then
+        return nil
+    end
 
     CreateThread(function()
-        local _, err = Kora.sql.execute([[INSERT INTO `kora_police_ballistic_casings`
+        local _, err = Kora.sql.execute(
+            [[INSERT INTO `kora_police_ballistic_casings`
             (`case_id`,`round_id`,`weapon_serial`,`weapon_name`,`ammo_type`,`lot`,`x`,`y`,`z`,`bucket`)
-            VALUES (?,?,?,?,?,?,?,?,?,?)]], {
-            caseId, round.id, round.weaponSerial, round.weapon, round.ammoType, round.lot,
-            coords.x, coords.y, coords.z, GetPlayerRoutingBucket(src),
-        })
-        if err then Kora.logging.error('ballistics.casing_save_failed', 'Could not save ballistic casing', { caseId = caseId, error = tostring(err) }) end
+            VALUES (?,?,?,?,?,?,?,?,?,?)]],
+            {
+                caseId,
+                round.id,
+                round.weaponSerial,
+                round.weapon,
+                round.ammoType,
+                round.lot,
+                coords.x,
+                coords.y,
+                coords.z,
+                GetPlayerRoutingBucket(src),
+            }
+        )
+        if err then
+            Kora.logging.error(
+                'ballistics.casing_save_failed',
+                'Could not save ballistic casing',
+                { caseId = caseId, error = tostring(err) }
+            )
+        end
     end)
     return caseId
 end
@@ -174,7 +219,9 @@ end
 ---Notification for a failed bag removal: a clear "you need X" message when the
 ---bag is missing, the inventory's own reason for any other failure.
 local function bagFailureMessage(removeErr, what)
-    if removeErr and not tostring(removeErr):lower():find('not enough', 1, true) then return removeErr end
+    if removeErr and not tostring(removeErr):lower():find('not enough', 1, true) then
+        return removeErr
+    end
     local template = Config.evidence.missingBagMessage or 'You need an %s to collect %s.'
     return template:format(Config.evidence.bagLabel or 'Evidence Bag', what)
 end
@@ -184,43 +231,86 @@ RegisterNetEvent('evidence:server:AddToInventory', function(evidenceId)
     evidenceId = tonumber(evidenceId)
     local cid = Police.citizenId(src)
     local marker = Police.worldEvidence[evidenceId]
-    if not cid or not marker or not Police.isPolice(src) then return end
-    if marker.expiresAt <= GetGameTimer() then removeWorldEvidence(evidenceId); return end
-    if marker.bucket ~= GetPlayerRoutingBucket(src) then return end
+    if not cid or not marker or not Police.isPolice(src) then
+        return
+    end
+    if marker.expiresAt <= GetGameTimer() then
+        removeWorldEvidence(evidenceId)
+        return
+    end
+    if marker.bucket ~= GetPlayerRoutingBucket(src) then
+        return
+    end
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 or #(GetEntityCoords(ped) - vector3(marker.coords.x, marker.coords.y, marker.coords.z)) > Config.evidence.collectDistance then return end
+    if
+        not ped
+        or ped == 0
+        or #(GetEntityCoords(ped) - vector3(marker.coords.x, marker.coords.y, marker.coords.z))
+            > Config.evidence.collectDistance
+    then
+        return
+    end
     if marker.ballistic then
-        local removed, removeErr = exports.kora_inventory:RemoveItem(src, bagItem(), 1, false, 'ballistic-casing-collection')
+        local removed, removeErr =
+            exports.kora_inventory:RemoveItem(src, bagItem(), 1, false, 'ballistic-casing-collection')
         if not removed then
-            Kora.bridge.sendNotify(src, { title = Kora.lang('Evidence.title'), message = bagFailureMessage(removeErr, 'casings'), type = 'error' })
+            Kora.bridge.sendNotify(
+                src,
+                {
+                    title = Kora.lang('Evidence.title'),
+                    message = bagFailureMessage(removeErr, 'casings'),
+                    type = 'error',
+                }
+            )
             return
         end
         local added, addErr = exports.kora_inventory:AddItem(src, 'filled_evidence_bag', 1, false, {
             label = 'Ballistic Casing ' .. marker.ballistic.caseId,
-            type = 'ballistic_casing', caseId = marker.ballistic.caseId,
+            type = 'ballistic_casing',
+            caseId = marker.ballistic.caseId,
         }, 'ballistic-casing-collection')
         if not added then
             exports.kora_inventory:AddItem(src, bagItem(), 1, false, {}, 'ballistic-casing-rollback')
-            Kora.bridge.sendNotify(src, { title = Kora.lang('Evidence.title'), message = addErr or Kora.lang('Evidence.package_casing_failed'), type = 'error' })
+            Kora.bridge.sendNotify(
+                src,
+                {
+                    title = Kora.lang('Evidence.title'),
+                    message = addErr or Kora.lang('Evidence.package_casing_failed'),
+                    type = 'error',
+                }
+            )
             return
         end
         CreateThread(function()
-            local _, err = Kora.sql.execute('UPDATE `kora_police_ballistic_casings` SET `collected_by` = ?, `collected_at` = CURRENT_TIMESTAMP WHERE `case_id` = ?',
-                { cid, marker.ballistic.caseId })
-            if err then Kora.logging.error('ballistics.casing_collect_failed', 'Could not mark ballistic casing as collected', { error = tostring(err) }) end
+            local _, err = Kora.sql.execute(
+                'UPDATE `kora_police_ballistic_casings` SET `collected_by` = ?, `collected_at` = CURRENT_TIMESTAMP WHERE `case_id` = ?',
+                { cid, marker.ballistic.caseId }
+            )
+            if err then
+                Kora.logging.error(
+                    'ballistics.casing_collect_failed',
+                    'Could not mark ballistic casing as collected',
+                    { error = tostring(err) }
+                )
+            end
         end)
     end
     Police.collectedEvidence[cid] = Police.collectedEvidence[cid] or {}
     Police.collectedEvidence[cid][evidenceId] = true
     removeWorldEvidence(evidenceId)
-    Kora.bridge.sendNotify(src, { title = Kora.lang('Evidence.title'), message = Kora.lang('Evidence.evidence_collected'), type = 'success' })
+    Kora.bridge.sendNotify(
+        src,
+        { title = Kora.lang('Evidence.title'), message = Kora.lang('Evidence.evidence_collected'), type = 'success' }
+    )
 end)
 
 ---Server-only lookup for the authorised MDT. No client event exposes this
 ---row, particularly not `weapon_serial`; investigation stages decide when it
 ---may be shown to an officer.
 function Police.getBallisticCasing(caseId)
-    if type(caseId) ~= 'string' or #caseId > 64 then return nil, Kora.lang('Notify.invalid_case_id') end
+    if type(caseId) ~= 'string' or #caseId > 64 then
+        return nil, Kora.lang('Notify.invalid_case_id')
+    end
     return Kora.sql.single('SELECT * FROM `kora_police_ballistic_casings` WHERE `case_id` = ?', { caseId })
 end
 
@@ -232,7 +322,9 @@ CreateThread(function()
         Wait(60000)
         local now = GetGameTimer()
         for id, marker in pairs(Police.worldEvidence) do
-            if marker.expiresAt <= now then removeWorldEvidence(id) end
+            if marker.expiresAt <= now then
+                removeWorldEvidence(id)
+            end
         end
     end
 end)
@@ -242,11 +334,15 @@ AddEventHandler('playerDropped', function()
 end)
 RegisterNetEvent('evidence:server:RemoveFromInventory', function(evidenceId)
     local cid = Police.citizenId(source)
-    if cid and Police.collectedEvidence[cid] then Police.collectedEvidence[cid][tonumber(evidenceId)] = nil end
+    if cid and Police.collectedEvidence[cid] then
+        Police.collectedEvidence[cid][tonumber(evidenceId)] = nil
+    end
 end)
 RegisterNetEvent('evidence:server:ClearInventory', function()
     local cid = Police.citizenId(source)
-    if cid then Police.collectedEvidence[cid] = {} end
+    if cid then
+        Police.collectedEvidence[cid] = {}
+    end
 end)
 
 -- Stock qb-policejob evidence events. Stock lets any client mint evidence-bag
@@ -254,25 +350,39 @@ end)
 -- marker registry above stays the only authority: officer + duty + distance +
 -- bucket checked, the type must match, and item metadata is built server-side.
 local function sameBucketAndNear(src, marker, distance)
-    if marker.bucket ~= GetPlayerRoutingBucket(src) then return false end
+    if marker.bucket ~= GetPlayerRoutingBucket(src) then
+        return false
+    end
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then return false end
+    if not ped or ped == 0 then
+        return false
+    end
     return #(GetEntityCoords(ped) - vector3(marker.coords.x, marker.coords.y, marker.coords.z)) <= distance
 end
 
 local function hex(value)
-    return (tostring(value):gsub('.', function(c) return ('%02x'):format(c:byte()) end))
+    return (tostring(value):gsub('.', function(c)
+        return ('%02x'):format(c:byte())
+    end))
 end
 
 local function sampleInfo(marker)
     if marker.ballistic then
-        return { label = 'Ballistic Casing ' .. marker.ballistic.caseId, type = 'ballistic_casing', caseId = marker.ballistic.caseId }
+        return {
+            label = 'Ballistic Casing ' .. marker.ballistic.caseId,
+            type = 'ballistic_casing',
+            caseId = marker.ballistic.caseId,
+        }
     end
     if marker.type == 'blood' then
         return { label = 'Blood Sample', type = 'blood', dnalabel = marker.ownerId and hex(marker.ownerId) or nil }
     end
     if marker.type == 'fingerprint' then
-        return { label = 'Fingerprint', type = 'fingerprint', fingerprint = marker.ownerId and Police.getFingerprint(marker.ownerId) or nil }
+        return {
+            label = 'Fingerprint',
+            type = 'fingerprint',
+            fingerprint = marker.ownerId and Police.getFingerprint(marker.ownerId) or nil,
+        }
     end
     return { label = 'Casing', type = 'casing' }
 end
@@ -280,18 +390,46 @@ end
 local function collectSample(src, evidenceId, wantedType)
     evidenceId = tonumber(evidenceId)
     local marker = evidenceId and Police.worldEvidence[evidenceId]
-    if not marker or marker.type ~= wantedType or not Police.isPolice(src) then return end
-    if marker.expiresAt <= GetGameTimer() then removeWorldEvidence(evidenceId); return end
-    if not sameBucketAndNear(src, marker, Config.evidence.collectDistance) then return end
-    local removed, removeErr = exports.kora_inventory:RemoveItem(src, bagItem(), 1, false, 'evidence-sample-collection')
-    if not removed then
-        Kora.bridge.sendNotify(src, { title = Kora.lang('Evidence.title'), message = bagFailureMessage(removeErr, marker.type == 'casing' and 'casings' or 'evidence samples'), type = 'error' })
+    if not marker or marker.type ~= wantedType or not Police.isPolice(src) then
         return
     end
-    local added, addErr = exports.kora_inventory:AddItem(src, 'filled_evidence_bag', 1, false, sampleInfo(marker), 'evidence-sample-collection')
+    if marker.expiresAt <= GetGameTimer() then
+        removeWorldEvidence(evidenceId)
+        return
+    end
+    if not sameBucketAndNear(src, marker, Config.evidence.collectDistance) then
+        return
+    end
+    local removed, removeErr = exports.kora_inventory:RemoveItem(src, bagItem(), 1, false, 'evidence-sample-collection')
+    if not removed then
+        Kora.bridge.sendNotify(
+            src,
+            {
+                title = Kora.lang('Evidence.title'),
+                message = bagFailureMessage(removeErr, marker.type == 'casing' and 'casings' or 'evidence samples'),
+                type = 'error',
+            }
+        )
+        return
+    end
+    local added, addErr = exports.kora_inventory:AddItem(
+        src,
+        'filled_evidence_bag',
+        1,
+        false,
+        sampleInfo(marker),
+        'evidence-sample-collection'
+    )
     if not added then
         exports.kora_inventory:AddItem(src, bagItem(), 1, false, {}, 'evidence-sample-rollback')
-        Kora.bridge.sendNotify(src, { title = Kora.lang('Evidence.title'), message = addErr or Kora.lang('Evidence.package_evidence_failed'), type = 'error' })
+        Kora.bridge.sendNotify(
+            src,
+            {
+                title = Kora.lang('Evidence.title'),
+                message = addErr or Kora.lang('Evidence.package_evidence_failed'),
+                type = 'error',
+            }
+        )
         return
     end
     local cid = Police.citizenId(src)
@@ -302,16 +440,26 @@ local function collectSample(src, evidenceId, wantedType)
     removeWorldEvidence(evidenceId)
 end
 
-RegisterNetEvent('evidence:server:AddBlooddropToInventory', function(bloodId) collectSample(source, bloodId, 'blood') end)
-RegisterNetEvent('evidence:server:AddFingerprintToInventory', function(fingerId) collectSample(source, fingerId, 'fingerprint') end)
-RegisterNetEvent('evidence:server:AddCasingToInventory', function(casingId) collectSample(source, casingId, 'casing') end)
+RegisterNetEvent('evidence:server:AddBlooddropToInventory', function(bloodId)
+    collectSample(source, bloodId, 'blood')
+end)
+RegisterNetEvent('evidence:server:AddFingerprintToInventory', function(fingerId)
+    collectSample(source, fingerId, 'fingerprint')
+end)
+RegisterNetEvent('evidence:server:AddCasingToInventory', function(casingId)
+    collectSample(source, casingId, 'casing')
+end)
 
 local function clearMarkers(src, list, wantedType)
-    if type(list) ~= 'table' or not Police.isPolice(src) then return end
+    if type(list) ~= 'table' or not Police.isPolice(src) then
+        return
+    end
     local cleared = 0
     for _, rawId in ipairs(list) do
         cleared = cleared + 1
-        if cleared > Config.evidence.clearMaxMarkers then return end
+        if cleared > Config.evidence.clearMaxMarkers then
+            return
+        end
         local id = tonumber(rawId)
         local marker = id and Police.worldEvidence[id]
         if marker and marker.type == wantedType and sameBucketAndNear(src, marker, Config.evidence.clearDistance) then
@@ -320,8 +468,12 @@ local function clearMarkers(src, list, wantedType)
     end
 end
 
-RegisterNetEvent('evidence:server:ClearBlooddrops', function(list) clearMarkers(source, list, 'blood') end)
-RegisterNetEvent('evidence:server:ClearCasings', function(list) clearMarkers(source, list, 'casing') end)
+RegisterNetEvent('evidence:server:ClearBlooddrops', function(list)
+    clearMarkers(source, list, 'blood')
+end)
+RegisterNetEvent('evidence:server:ClearCasings', function(list)
+    clearMarkers(source, list, 'casing')
+end)
 
 Police.playerStatus = Police.playerStatus or {}
 
@@ -329,11 +481,17 @@ Police.playerStatus = Police.playerStatus or {}
 ---status ids survive, with the server's own label and a bounded lifetime.
 RegisterNetEvent('evidence:server:UpdateStatus', function(data)
     local src = source
-    if type(data) ~= 'table' then Police.playerStatus[src] = nil; return end
+    if type(data) ~= 'table' then
+        Police.playerStatus[src] = nil
+        return
+    end
     local clean, any = {}, false
     for id in pairs(data) do
         local label = type(id) == 'string' and Config.evidence.statuses[id]
-        if label then clean[id] = label; any = true end
+        if label then
+            clean[id] = label
+            any = true
+        end
     end
     Police.playerStatus[src] = any and { labels = clean, expiresAt = GetGameTimer() + Config.evidence.statusTtl } or nil
 end)
@@ -342,14 +500,25 @@ end)
 ---@return string[]
 function Police.getPlayerStatusList(target)
     local entry = Police.playerStatus[target]
-    if not entry then return {} end
-    if entry.expiresAt <= GetGameTimer() then Police.playerStatus[target] = nil; return {} end
+    if not entry then
+        return {}
+    end
+    if entry.expiresAt <= GetGameTimer() then
+        Police.playerStatus[target] = nil
+        return {}
+    end
     local ids = {}
-    for id in pairs(entry.labels) do ids[#ids + 1] = id end
+    for id in pairs(entry.labels) do
+        ids[#ids + 1] = id
+    end
     table.sort(ids)
     local out = {}
-    for _, id in ipairs(ids) do out[#out + 1] = entry.labels[id] end
+    for _, id in ipairs(ids) do
+        out[#out + 1] = entry.labels[id]
+    end
     return out
 end
 
-AddEventHandler('playerDropped', function() Police.playerStatus[source] = nil end)
+AddEventHandler('playerDropped', function()
+    Police.playerStatus[source] = nil
+end)
