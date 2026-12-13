@@ -10,7 +10,10 @@ local function registerSeizeTargets()
                 return Police.isOnDuty() and Police.isPedCuffed(entity)
             end,
             onSelect = function(entity)
-                TriggerServerEvent('kora_police:server:seizeCash', GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity)))
+                TriggerServerEvent(
+                    'kora_police:server:seizeCash',
+                    GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity))
+                )
             end,
         },
         {
@@ -20,7 +23,10 @@ local function registerSeizeTargets()
                 return Police.isOnDuty() and Police.isPedCuffed(entity)
             end,
             onSelect = function(entity)
-                TriggerServerEvent('kora_police:server:seizeDriverLicense', GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity)))
+                TriggerServerEvent(
+                    'kora_police:server:seizeDriverLicense',
+                    GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity))
+                )
             end,
         },
     }, Config.cuff.distance)
@@ -28,5 +34,7 @@ end
 registerSeizeTargets()
 
 AddEventHandler('onClientResourceStart', function(resourceName)
-    if resourceName == 'kora_target' then registerSeizeTargets() end
+    if resourceName == 'kora_target' then
+        registerSeizeTargets()
+    end
 end)

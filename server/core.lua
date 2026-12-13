@@ -7,9 +7,9 @@ Police = Police or {}
 -- src -> src. Both tables are kept as plain in-memory maps: escort/drag are
 -- ephemeral relationships between two currently-online players, not durable
 -- state, so there is nothing worth persisting through metadata here.
-Police.escorted = Police.escorted or {}   -- [targetSrc] = officerSrc
+Police.escorted = Police.escorted or {} -- [targetSrc] = officerSrc
 Police.kidnapped = Police.kidnapped or {} -- [targetSrc] = draggerSrc
-Police.tracked = Police.tracked or {}     -- [targetSrc] = true (bracelet/tracker active)
+Police.tracked = Police.tracked or {} -- [targetSrc] = true (bracelet/tracker active)
 
 -- plate -> { reason, flaggedBy, flaggedAt }
 Police.plateFlags = Police.plateFlags or {}
@@ -31,9 +31,13 @@ Police.collectedEvidence = Police.collectedEvidence or {}
 ---@param b integer
 ---@return number
 function Police.distanceBetween(a, b)
-    if GetPlayerRoutingBucket(a) ~= GetPlayerRoutingBucket(b) then return math.huge end
+    if GetPlayerRoutingBucket(a) ~= GetPlayerRoutingBucket(b) then
+        return math.huge
+    end
     local pedA, pedB = GetPlayerPed(a), GetPlayerPed(b)
-    if not pedA or pedA == 0 or not pedB or pedB == 0 then return math.huge end
+    if not pedA or pedA == 0 or not pedB or pedB == 0 then
+        return math.huge
+    end
     return #(GetEntityCoords(pedA) - GetEntityCoords(pedB))
 end
 
@@ -51,14 +55,23 @@ end
 function Police.isDowned(src)
     local cfg = Config.incapacitated or {}
     if cfg.ambulance ~= false and GetResourceState('kora_ambulance') == 'started' then
-        local okBag, bag = pcall(function() return Player(src).state.emsDown end)
-        if okBag and bag and bag ~= 'alive' then return true end
-        local okStatus, status = pcall(function() return exports.kora_ambulance:getPatientStatus(src) end)
+        local okBag, bag = pcall(function()
+            return Player(src).state.emsDown
+        end)
+        if okBag and bag and bag ~= 'alive' then
+            return true
+        end
+        local okStatus, status = pcall(function()
+            return exports.kora_ambulance:getPatientStatus(src)
+        end)
         if okStatus and type(status) == 'table' and (status.state == 'laststand' or status.state == 'dead') then
             return true
         end
     end
-    if truthy(exports.kora_core:getMetaData(src, 'isdead')) or truthy(exports.kora_core:getMetaData(src, 'inlaststand')) then
+    if
+        truthy(exports.kora_core:getMetaData(src, 'isdead'))
+        or truthy(exports.kora_core:getMetaData(src, 'inlaststand'))
+    then
         return true
     end
     if cfg.pedHealthFallback == true then
@@ -66,7 +79,9 @@ function Police.isDowned(src)
         if ped and ped ~= 0 and DoesEntityExist(ped) then
             local health = GetEntityHealth(ped)
             -- GTA treats a player ped at or below 100 health as fatally injured.
-            if health and health <= 100 then return true end
+            if health and health <= 100 then
+                return true
+            end
         end
     end
     return false
@@ -77,8 +92,12 @@ end
 ---@return boolean
 function Police.isIncapacitated(src)
     local cfg = Config.incapacitated or {}
-    if cfg.cuffed ~= false and Police.isCuffed(src) then return true end
-    if cfg.downed ~= false and Police.isDowned(src) then return true end
+    if cfg.cuffed ~= false and Police.isCuffed(src) then
+        return true
+    end
+    if cfg.downed ~= false and Police.isDowned(src) then
+        return true
+    end
     return false
 end
 
@@ -86,10 +105,16 @@ end
 ---@param entity integer
 ---@return number
 function Police.distanceToEntity(src, entity)
-    if not entity or entity == 0 or not DoesEntityExist(entity) then return math.huge end
-    if GetPlayerRoutingBucket(src) ~= GetEntityRoutingBucket(entity) then return math.huge end
+    if not entity or entity == 0 or not DoesEntityExist(entity) then
+        return math.huge
+    end
+    if GetPlayerRoutingBucket(src) ~= GetEntityRoutingBucket(entity) then
+        return math.huge
+    end
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then return math.huge end
+    if not ped or ped == 0 then
+        return math.huge
+    end
     return #(GetEntityCoords(ped) - GetEntityCoords(entity))
 end
 
@@ -100,7 +125,9 @@ function Police.findVehicleByPlate(plate)
     for _, vehicle in ipairs(GetAllVehicles()) do
         local actual = GetVehicleNumberPlateText(vehicle)
         actual = actual and actual:gsub('^%s+', ''):gsub('%s+$', ''):upper()
-        if actual == wanted then return vehicle end
+        if actual == wanted then
+            return vehicle
+        end
     end
     return nil
 end
@@ -117,8 +144,12 @@ Police.job = job
 ---@return boolean
 function Police.isPolice(src, onDutyOnly)
     local j = job(src)
-    if not j or j.name ~= Config.police.job then return false end
-    if onDutyOnly ~= false and not j.onduty then return false end
+    if not j or j.name ~= Config.police.job then
+        return false
+    end
+    if onDutyOnly ~= false and not j.onduty then
+        return false
+    end
     return true
 end
 
@@ -126,7 +157,9 @@ end
 ---@return integer grade level, or -1 if not a police officer
 function Police.gradeLevel(src)
     local j = job(src)
-    if not j or j.name ~= Config.police.job then return -1 end
+    if not j or j.name ~= Config.police.job then
+        return -1
+    end
     return tonumber(j.grade and j.grade.level) or 0
 end
 
@@ -146,8 +179,10 @@ Police.citizenId = citizenId
 ---@param message string
 ---@param type_ string|nil `error`, `success` or `inform` (default `error`)
 function Police.notify(src, message, type_)
-    if not src or not message then return end
-    Kora.bridge.sendNotify(src, { message = message, type = type_ or "error" })
+    if not src or not message then
+        return
+    end
+    Kora.bridge.sendNotify(src, { message = message, type = type_ or 'error' })
 end
 
 AddEventHandler('playerDropped', function()
@@ -155,9 +190,13 @@ AddEventHandler('playerDropped', function()
     -- Tell the surviving side so it does not keep a stale escort/drag state
     -- (a stale draggedTarget would hide the Drag option until relog).
     local officer = Police.escorted[src]
-    if officer then TriggerClientEvent('kora_police:client:escortStopSelf', officer, src) end
+    if officer then
+        TriggerClientEvent('kora_police:client:escortStopSelf', officer, src)
+    end
     local dragger = Police.kidnapped[src]
-    if dragger then TriggerClientEvent('kora_police:client:dragStopSelf', dragger, src) end
+    if dragger then
+        TriggerClientEvent('kora_police:client:dragStopSelf', dragger, src)
+    end
     Police.escorted[src] = nil
     Police.kidnapped[src] = nil
     Police.tracked[src] = nil

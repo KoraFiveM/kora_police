@@ -7,7 +7,9 @@ local impounding = false
 -- Impounds only once the progress bar completes (Config.impound.progress);
 -- cancelling it (or moving the vehicle out of reach) leaves the car untouched.
 local function impoundVehicle(entity)
-    if impounding or not DoesEntityExist(entity) then return end
+    if impounding or not DoesEntityExist(entity) then
+        return
+    end
     local plate = GetVehicleNumberPlateText(entity)
     local progress = Config.impound.progress or {}
     if progress.enabled ~= false then
@@ -22,12 +24,20 @@ local function impoundVehicle(entity)
             disable = { move = true, combat = true, car = true },
         })
         impounding = false
-        if not ok then return Police.notify(Kora.lang('Progress.impound_progress_failed', tostring(completed)), 'error') end
-        if not completed then return Police.notify(Kora.lang('Notify.impound_cancelled'), 'warning') end
-        if not DoesEntityExist(entity) then return end
+        if not ok then
+            return Police.notify(Kora.lang('Progress.impound_progress_failed', tostring(completed)), 'error')
+        end
+        if not completed then
+            return Police.notify(Kora.lang('Notify.impound_cancelled'), 'warning')
+        end
+        if not DoesEntityExist(entity) then
+            return
+        end
     end
     TriggerServerEvent('kora_police:server:impound', plate)
-    if DoesEntityExist(entity) then DeleteEntity(entity) end
+    if DoesEntityExist(entity) then
+        DeleteEntity(entity)
+    end
 end
 
 local function registerImpoundTargets()
@@ -71,5 +81,7 @@ end
 registerImpoundTargets()
 
 AddEventHandler('onClientResourceStart', function(resourceName)
-    if resourceName == 'kora_target' then registerImpoundTargets() end
+    if resourceName == 'kora_target' then
+        registerImpoundTargets()
+    end
 end)

@@ -33,5 +33,7 @@ end
 registerArmoryTargets()
 
 AddEventHandler('onClientResourceStart', function(resourceName)
-    if resourceName == 'kora_target' then registerArmoryTargets() end
+    if resourceName == 'kora_target' then
+        registerArmoryTargets()
+    end
 end)
