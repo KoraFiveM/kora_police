@@ -25,5 +25,7 @@ end
 registerRobTargets()
 
 AddEventHandler('onClientResourceStart', function(resourceName)
-    if resourceName == 'kora_target' then registerRobTargets() end
+    if resourceName == 'kora_target' then
+        registerRobTargets()
+    end
 end)

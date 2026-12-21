@@ -10,7 +10,7 @@ return {
         rob = 'Rob',
         search = 'Search',
         seize_cash = 'Seize Cash',
-        seize_license = 'Seize Driver\'s License',
+        seize_license = "Seize Driver's License",
         book_jail = 'Book (Jail)',
         impound_vehicle = 'Impound Vehicle',
         plate = 'Plate',

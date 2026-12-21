@@ -27,7 +27,9 @@ local function upsertTrackerBlip(targetServerId, coords)
             },
         },
     })
-    if blip then Police.trackerBlips[targetServerId] = blip end
+    if blip then
+        Police.trackerBlips[targetServerId] = blip
+    end
 end
 
 RegisterNetEvent('kora_police:client:trackerLocation', function(targetServerId, coords)
@@ -39,7 +41,11 @@ end)
 RegisterNetEvent('police:client:SendTrackerLocation', function(first, coords)
     if coords == nil then
         local position = GetEntityCoords(PlayerPedId())
-        TriggerServerEvent('police:server:SendTrackerLocation', { x = position.x, y = position.y, z = position.z }, first)
+        TriggerServerEvent(
+            'police:server:SendTrackerLocation',
+            { x = position.x, y = position.y, z = position.z },
+            first
+        )
         return
     end
     upsertTrackerBlip(first, coords)
@@ -47,12 +53,22 @@ end)
 
 local function flashTrackerBlip(coords, message)
     Police.notify(message, 'info')
-    if type(coords) ~= 'table' then return end
+    if type(coords) ~= 'table' then
+        return
+    end
     local blip = Kora.blips.create(coords, {
-        sprite = 458, color = 1, scale = 1.0, category = 'Vehicle Tracking', name = Kora.lang('Notify.anklet_location'),
+        sprite = 458,
+        color = 1,
+        scale = 1.0,
+        category = 'Vehicle Tracking',
+        name = Kora.lang('Notify.anklet_location'),
         info = { title = Kora.lang('Notify.anklet_location'), rows = { { kind = 'wrappedText', value = message } } },
     })
-    if blip then SetTimeout(60000, function() Kora.blips.remove(blip) end) end
+    if blip then
+        SetTimeout(60000, function()
+            Kora.blips.remove(blip)
+        end)
+    end
 end
 
 -- Stock payload is (message, coords); kora's own TrackerMessage is (targetId, message).
@@ -66,7 +82,11 @@ end)
 
 RegisterNetEvent('police:client:CheckDistance', function()
     local target = Police.closestPlayerServerId(Config.cuff.distance)
-    if target then TriggerServerEvent('police:server:SetTracker', target) else Police.notify(Kora.lang('Notify.no_player_nearby'), 'error') end
+    if target then
+        TriggerServerEvent('police:server:SetTracker', target)
+    else
+        Police.notify(Kora.lang('Notify.no_player_nearby'), 'error')
+    end
 end)
 
 RegisterNetEvent('police:client:SetTracker', function(active)
@@ -85,7 +105,11 @@ local function registerTrackerTargets()
                 return Police.isOnDuty() and Police.isPedCuffed(entity)
             end,
             onSelect = function(entity)
-                TriggerServerEvent('kora_police:server:setTracker', GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity)), true)
+                TriggerServerEvent(
+                    'kora_police:server:setTracker',
+                    GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity)),
+                    true
+                )
             end,
         },
     }, Config.cuff.distance)
@@ -93,5 +117,7 @@ end
 registerTrackerTargets()
 
 AddEventHandler('onClientResourceStart', function(resourceName)
-    if resourceName == 'kora_target' then registerTrackerTargets() end
+    if resourceName == 'kora_target' then
+        registerTrackerTargets()
+    end
 end)

@@ -8,7 +8,9 @@
 local attempting = false
 
 local function attemptBreak()
-    if attempting or not Police.cuffed or not Police.soft then return end
+    if attempting or not Police.cuffed or not Police.soft then
+        return
+    end
     attempting = true
 
     local authorization, beginErr = Kora.callback.trigger('kora_police:server:beginBreakCuffs')
@@ -25,7 +27,9 @@ local function attemptBreak()
         Police.breakCuffAttempts = 0
         TriggerServerEvent('kora_police:server:breakCuffsResult', result.proof)
     else
-        if not (result and result.cancelled) then Police.notify(Kora.lang('Notify.failed_to_break_free'), 'error') end
+        if not (result and result.cancelled) then
+            Police.notify(Kora.lang('Notify.failed_to_break_free'), 'error')
+        end
         TriggerServerEvent('kora_police:server:breakCuffsResult', false)
     end
 end
@@ -35,5 +39,7 @@ RegisterCommand('breakcuffs', function()
 end, false)
 
 AddEventHandler('kora_police:client:cuffStateChanged', function(cuffed, soft)
-    if not (cuffed and soft) then Police.breakCuffAttempts = 0 end
+    if not (cuffed and soft) then
+        Police.breakCuffAttempts = 0
+    end
 end)

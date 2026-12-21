@@ -1,10 +1,8 @@
 -- Automatic crime detection.
---
 -- These live in kora_police, not in kora_dispatch: dispatch has no idea what a crime
 -- is, and should not. It transports and presents calls; deciding that a gunshot
 -- in a public street is a police matter is police-resource business. The same
 -- rule puts a bank robbery's alert inside the robbery script.
---
 -- Every detector is THROTTLED, not debounced. A throttle fires immediately and
 -- drops the rest of the window; a debounce would wait for the shooting to stop
 -- before reporting it, which is precisely backwards for an emergency.
@@ -33,7 +31,6 @@ end, Config.dispatch.meleeCooldown)
 -- not per frame: these are all "is this still happening" state checks, and
 -- polling them sixty times a second would burn client frames to learn nothing a
 -- twice-a-second check misses.
---
 -- Each throttle is invoked through `.run(...)` rather than by calling the handle:
 -- Kora.timers.throttle returns a table made callable by a __call metamethod, and
 -- metatables do not survive the kora_lib export boundary, so from here the handle
@@ -47,7 +44,9 @@ local function tick()
     -- the resulting feedback loop (alert -> officers respond -> more
     -- shooting -> more alerts) is the classic way these systems become
     -- unusable during exactly the incident they exist for.
-    if not ped or Police.isOnDuty() or IsPedDeadOrDying(ped, true) then return end
+    if not ped or Police.isOnDuty() or IsPedDeadOrDying(ped, true) then
+        return
+    end
 
     if IsPedShooting(ped) then
         reportShots.run(IsPedCurrentWeaponSilenced(ped))
@@ -71,6 +70,8 @@ CreateThread(function()
         -- is the worst failure mode for a reporting system, so the error is
         -- surfaced instead of ending the thread.
         local ok, err = pcall(tick)
-        if not ok then Kora.logging.error('detectors.tick_failed', 'Detector tick failed', { error = tostring(err) }) end
+        if not ok then
+            Kora.logging.error('detectors.tick_failed', 'Detector tick failed', { error = tostring(err) })
+        end
     end
 end)

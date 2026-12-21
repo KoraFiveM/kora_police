@@ -25,5 +25,7 @@ end
 registerSearchTargets()
 
 AddEventHandler('onClientResourceStart', function(resourceName)
-    if resourceName == 'kora_target' then registerSearchTargets() end
+    if resourceName == 'kora_target' then
+        registerSearchTargets()
+    end
 end)

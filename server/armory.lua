@@ -3,7 +3,6 @@
 -- ships a maintained armory (qb-policejob's Config.ArmoryWhitelist is an
 -- empty stub; qbx_police punts to ox_inventory shops entirely), so this is
 -- genuine new work, not a port.
---
 -- Grade-gating choice: rather than a per-item price gate, each armory ROOM is
 -- its own shop registered with a `minGrade`, and access to open that shop at
 -- all is checked server-side against the requesting officer's
@@ -25,9 +24,13 @@ Police.armoryShops = Police.armoryShops or {}
 ---@param shop table A Config.armory.shops entry.
 ---@return boolean changed
 function Police.restockArmory(shop)
-    if Config.armory.restockOnStart == false then return false end
+    if Config.armory.restockOnStart == false then
+        return false
+    end
     local current = exports.kora_inventory:GetShopItems(shop.id)
-    if type(current) ~= 'table' then return false end
+    if type(current) ~= 'table' then
+        return false
+    end
     local changed = false
     for index, row in ipairs(shop.items or {}) do
         local slot = math.floor(tonumber(row.slot) or index)
@@ -40,10 +43,16 @@ function Police.restockArmory(shop)
             changed = true
         end
     end
-    if not changed then return false end
+    if not changed then
+        return false
+    end
     local ok, err = exports.kora_inventory:SetShopItems(shop.id, current)
     if not ok then
-        Kora.logging.warn('armory.restock_failed', 'Armory could not be restocked', { shopId = shop.id, error = tostring(err) })
+        Kora.logging.warn(
+            'armory.restock_failed',
+            'Armory could not be restocked',
+            { shopId = shop.id, error = tostring(err) }
+        )
         return false
     end
     return true
@@ -68,7 +77,9 @@ local function registerArmoryShops()
             groups = { [Config.police.job] = shop.minGrade },
             coords = shop.coords,
             distance = shop.distance,
-            access = function(src) return Police.canAccessArmory(src, shop.id) end,
+            access = function(src)
+                return Police.canAccessArmory(src, shop.id)
+            end,
         })
         Police.armoryShops[shop.id] = { config = shop, key = key }
     end
@@ -85,8 +96,12 @@ local restockPending = Config.armory.restockOnStart ~= false
 
 ---@return boolean waiting kora_inventory has not loaded its saved shops yet.
 local function awaitingInventoryLoad()
-    local ok, status = pcall(function() return exports.kora_inventory:getPersistenceStatus() end)
-    if not ok or type(status) ~= 'table' then return false end
+    local ok, status = pcall(function()
+        return exports.kora_inventory:getPersistenceStatus()
+    end)
+    if not ok or type(status) ~= 'table' then
+        return false
+    end
     return status.enabled == true and status.ready ~= true and not status.lastError
 end
 
@@ -94,40 +109,56 @@ local function restockArmories()
     restockPending = false
     for _, shop in ipairs(Config.armory.shops) do
         local registered = Police.armoryShops[shop.id]
-        if registered and registered.key then Police.restockArmory(shop) end
+        if registered and registered.key then
+            Police.restockArmory(shop)
+        end
     end
 end
 
 CreateThread(function()
     registerArmoryShops()
-    if restockPending and not awaitingInventoryLoad() then restockArmories() end
+    if restockPending and not awaitingInventoryLoad() then
+        restockArmories()
+    end
 end)
 
 AddEventHandler('kora_inventory:server:ready', function()
     -- Only the load that follows this resource starting: a later
     -- kora_inventory restart keeps what was taken this session.
-    if not restockPending or not next(Police.armoryShops) then return end
+    if not restockPending or not next(Police.armoryShops) then
+        return
+    end
     CreateThread(restockArmories)
 end)
 
 AddEventHandler('onResourceStart', function(resourceName)
-    if resourceName == 'kora_inventory' then CreateThread(registerArmoryShops) end
+    if resourceName == 'kora_inventory' then
+        CreateThread(registerArmoryShops)
+    end
 end)
 
 ---@param src integer
 ---@param shopId string
 ---@return boolean, string|nil
 function Police.canAccessArmory(src, shopId)
-    if not Police.isPolice(src) then return false, Kora.lang('Notify.on_duty_police') end
+    if not Police.isPolice(src) then
+        return false, Kora.lang('Notify.on_duty_police')
+    end
     local shop = Police.armoryShops[shopId]
-    if not shop then return false, Kora.lang('Notify.unknown_armory') end
-    if Police.gradeLevel(src) < shop.config.minGrade then return false, Kora.lang('Notify.insufficient_rank') end
+    if not shop then
+        return false, Kora.lang('Notify.unknown_armory')
+    end
+    if Police.gradeLevel(src) < shop.config.minGrade then
+        return false, Kora.lang('Notify.insufficient_rank')
+    end
 
     local ped = GetPlayerPed(src)
     local coords = shop.config.coords
     if ped and ped ~= 0 and coords then
         local dist = #(GetEntityCoords(ped) - vector3(coords.x, coords.y, coords.z))
-        if dist > (shop.config.distance or 2.0) then return false, Kora.lang('Notify.too_far_away') end
+        if dist > (shop.config.distance or 2.0) then
+            return false, Kora.lang('Notify.too_far_away')
+        end
     end
     return true
 end
@@ -135,7 +166,10 @@ end
 RegisterNetEvent('kora_police:server:openArmory', function(shopId)
     local src = source
     local ok, err = Police.canAccessArmory(src, shopId)
-    if not ok then TriggerClientEvent('QBCore:Notify', src, err, 'error'); return end
+    if not ok then
+        TriggerClientEvent('QBCore:Notify', src, err, 'error')
+        return
+    end
     TriggerClientEvent('kora_police:client:openArmory', src, shopId)
 end)
 

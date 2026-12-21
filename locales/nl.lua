@@ -1,4 +1,3 @@
-
 return {
     Menu = {
         issue_citation = 'Boete uitschrijven',

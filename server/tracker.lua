@@ -5,12 +5,18 @@
 ---@param targetSrc integer
 ---@return boolean, string|nil
 function Police.setTracker(officerSrc, targetSrc, active)
-    if not Police.isPolice(officerSrc) then return false, Kora.lang('Notify.on_duty_police') end
-    if not exports.kora_core:getPlayerData(targetSrc) then return false, Kora.lang('Notify.player_not_found') end
+    if not Police.isPolice(officerSrc) then
+        return false, Kora.lang('Notify.on_duty_police')
+    end
+    if not exports.kora_core:getPlayerData(targetSrc) then
+        return false, Kora.lang('Notify.player_not_found')
+    end
     if active == false then
         Police.tracked[targetSrc] = nil
     else
-        if Police.distanceBetween(officerSrc, targetSrc) > Config.cuff.distance then return false, Kora.lang('Notify.too_far_away') end
+        if Police.distanceBetween(officerSrc, targetSrc) > Config.cuff.distance then
+            return false, Kora.lang('Notify.too_far_away')
+        end
         Police.tracked[targetSrc] = true
     end
     exports.kora_core:setMetaData(targetSrc, 'tracker', active ~= false)
@@ -32,10 +38,18 @@ end
 ---@param targetSrc integer
 ---@return boolean, string|nil, boolean|nil active
 function Police.toggleTracker(officerSrc, targetSrc)
-    if not Police.isPolice(officerSrc) then return false, Kora.lang('Notify.on_duty_police') end
-    if type(targetSrc) ~= 'number' or targetSrc == officerSrc then return false, Kora.lang('Notify.player_not_found') end
-    if not exports.kora_core:getPlayerData(targetSrc) then return false, Kora.lang('Notify.player_not_found') end
-    if Police.distanceBetween(officerSrc, targetSrc) > Config.cuff.distance then return false, Kora.lang('Notify.too_far_away') end
+    if not Police.isPolice(officerSrc) then
+        return false, Kora.lang('Notify.on_duty_police')
+    end
+    if type(targetSrc) ~= 'number' or targetSrc == officerSrc then
+        return false, Kora.lang('Notify.player_not_found')
+    end
+    if not exports.kora_core:getPlayerData(targetSrc) then
+        return false, Kora.lang('Notify.player_not_found')
+    end
+    if Police.distanceBetween(officerSrc, targetSrc) > Config.cuff.distance then
+        return false, Kora.lang('Notify.too_far_away')
+    end
     local active = not isTracked(targetSrc)
     Police.tracked[targetSrc] = active or nil
     exports.kora_core:setMetaData(targetSrc, 'tracker', active)
@@ -62,48 +76,72 @@ local lastLocationReplyAt = {}
 ---@return boolean
 function Police.replyTrackerLocation(src, requestId)
     requestId = tonumber(requestId)
-    if not requestId or not isTracked(src) or not Police.isPolice(requestId) then return false end
+    if not requestId or not isTracked(src) or not Police.isPolice(requestId) then
+        return false
+    end
     local now = GetGameTimer()
-    if lastLocationReplyAt[src] and now - lastLocationReplyAt[src] < Config.tracker.locationCooldown then return false end
+    if lastLocationReplyAt[src] and now - lastLocationReplyAt[src] < Config.tracker.locationCooldown then
+        return false
+    end
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then return false end
+    if not ped or ped == 0 then
+        return false
+    end
     lastLocationReplyAt[src] = now
     local position = GetEntityCoords(ped)
     local coords = { x = position.x, y = position.y, z = position.z }
     local message = ('The location of %s is marked on your map'):format(fullName(src))
     TriggerClientEvent('police:client:TrackerMessage', requestId, message, coords)
-    TriggerClientEvent('qb-phone:client:addPoliceAlert', requestId, { title = 'Anklet location', coords = coords, description = message })
+    TriggerClientEvent(
+        'qb-phone:client:addPoliceAlert',
+        requestId,
+        { title = 'Anklet location', coords = coords, description = message }
+    )
     return true
 end
-AddEventHandler('playerDropped', function() lastLocationReplyAt[source] = nil end)
+AddEventHandler('playerDropped', function()
+    lastLocationReplyAt[source] = nil
+end)
 
 ---@return integer[] tracked src list currently active
 function Police.getTracked()
     local out = {}
-    for src in pairs(Police.tracked) do out[#out + 1] = src end
+    for src in pairs(Police.tracked) do
+        out[#out + 1] = src
+    end
     return out
 end
 
 RegisterNetEvent('kora_police:server:setTracker', function(target, active)
     local ok, err = Police.setTracker(source, tonumber(target), active ~= false)
-    if not ok then TriggerClientEvent('QBCore:Notify', source, err, 'error') end
+    if not ok then
+        TriggerClientEvent('QBCore:Notify', source, err, 'error')
+    end
 end)
 
 RegisterNetEvent('kora_police:server:sendTrackerLocation', function()
     local src = source
-    if not Police.tracked[src] then return end
+    if not Police.tracked[src] then
+        return
+    end
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then return end
+    if not ped or ped == 0 then
+        return
+    end
     local coords = GetEntityCoords(ped)
     for _, officer in ipairs(exports.kora_core:getPlayersByJob(Config.police.job, true)) do
         TriggerClientEvent('kora_police:client:trackerLocation', officer, src, coords)
-        if Config.tracker.legacyEvent then TriggerClientEvent('police:client:SendTrackerLocation', officer, src, coords) end
+        if Config.tracker.legacyEvent then
+            TriggerClientEvent('police:client:SendTrackerLocation', officer, src, coords)
+        end
     end
 end)
 
 CreateThread(function()
     while true do
         Wait(15000)
-        for src in pairs(Police.tracked) do TriggerClientEvent('kora_police:client:requestTrackerPing', src) end
+        for src in pairs(Police.tracked) do
+            TriggerClientEvent('kora_police:client:requestTrackerPing', src)
+        end
     end
 end)
